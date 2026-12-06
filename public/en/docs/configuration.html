@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configuration — Texyla</title>
+    <meta name="description" content="How to configure Texy through JSON and what the server allows.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html">Public API</a></li><li><a href="/en/docs/configuration.html" class="is-active">Configuration</a></li><li><a href="/en/docs/editor.html">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html">Lifecycle</a></li><li><a href="/en/docs/security.html">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/configuration.html">Česky</a></p><h1>Configuration</h1>
+
+<p>Texyla passes the Texy 4 configuration as JSON. The JSON contains
+<strong>only serializable data</strong> – no callbacks, custom renderers, or
+AST traversals.</p>
+
+<h2>Structure</h2>
+
+<pre
+class="language-json"><code>{
+    "allowedSyntax": [
+        "phrase/strong",
+        "phrase/em",
+        "heading/surrounded"
+    ],
+    "warnings": [],
+    "config": {
+        "locale": "cs",
+        "typography": true,
+        "hyphenation": false,
+        "headingTop": 3,
+        "mergeLines": true
+    },
+    "htmlPolicy": {
+        "allowedTags": {
+            "strong": [],
+            "em": [],
+            "a": ["href", "title"]
+        },
+        "allowedClasses": false,
+        "allowedStyles": false
+    }
+}</code></pre>
+
+<h2><code>allowedSyntax</code></h2>
+
+<p><strong>A list of strings</strong> – the names of the enabled Texy
+4 syntaxes.</p>
+
+<pre
+class="language-json"><code>"allowedSyntax": ["phrase/strong", "phrase/em", "heading/surrounded"]</code></pre>
+
+<p><strong>Validation:</strong> Every syntax must be in
+<code>Texyla/config/valid-syntax-keys.json</code>. If it is not, PHP filters it
+out and in <code>extract()</code> it ends up in <code>warnings</code>. In
+<code>apply()</code> it ends up in <code>messages.error</code> (or
+<code>messages.warning</code>).</p>
+
+<p><strong>Important:</strong> The default state after
+<code>Config::apply()</code> is <strong>everything disabled</strong>. You must
+explicitly enable what you want.</p>
+
+<p><strong>Note:</strong> The <code>valid-syntax-keys.json</code> registry is
+the single source of truth for both PHP and TypeScript. It contains all native
+Texy 4 syntaxes. User-defined syntaxes (outside the registry) are not supported
+in Texyla — they are ignored with a warning.</p>
+
+<h2><code>warnings</code></h2>
+
+<p><strong>An array of objects</strong> – warnings from
+<code>Config::extract()</code>. It contains unknown syntaxes (enabled in Texy
+but not in <code>valid-syntax-keys.json</code>).</p>
+
+<pre
+class="language-json"><code>"warnings": [
+    {
+        "code": "unknown-syntax",
+        "message": "Syntax \"blog/mention\" is enabled in your Texy settings, but Texyla does not know it. It was ignored for security reasons.",
+        "syntax": "blog/mention"
+    }
+]</code></pre>
+
+<p><strong>Note:</strong> <code>warnings</code> are <strong>only output of
+<code>extract()</code></strong> (for editor initialization). They are
+<strong>not sent</strong> in the endpoint request.</p>
+
+<h2><code>config</code></h2>
+
+<p>Settings for the behavior of Texy 4. Supported properties:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Property</th>
+
+			<th>Type</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>locale</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Language (<code>cs</code>, <code>en</code>, …) for typography</td>
+		</tr>
+
+		<tr>
+			<td><code>typography</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Typographic adjustments (quotes, dashes)</td>
+		</tr>
+
+		<tr>
+			<td><code>hyphenation</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Hyphenation of long words</td>
+		</tr>
+
+		<tr>
+			<td><code>hyphenationWordLimit</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Limit for word hyphenation</td>
+		</tr>
+
+		<tr>
+			<td><code>headingTop</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Highest heading level (1–6)</td>
+		</tr>
+
+		<tr>
+			<td><code>headingIds</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Generate an <code>id</code> for headings</td>
+		</tr>
+
+		<tr>
+			<td><code>headingIdPrefix</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Prefix for heading <code>id</code>s</td>
+		</tr>
+
+		<tr>
+			<td><code>mergeLines</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Merge lines into paragraphs</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Validation:</strong> <code>headingTop</code> must be 1–6. The
+other values must match their type.</p>
+
+<h2><code>htmlPolicy</code></h2>
+
+<p>Security rules for the HTML output.</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Property</th>
+
+			<th>Type</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>allowedTags</code></td>
+
+			<td><code>bool|object</code></td>
+
+			<td>Allowed HTML tags and attributes. <code>false</code> = none.</td>
+		</tr>
+
+		<tr>
+			<td><code>allowedClasses</code></td>
+
+			<td><code>bool|array</code></td>
+
+			<td>Allowed CSS classes. <code>false</code> = none.</td>
+		</tr>
+
+		<tr>
+			<td><code>allowedStyles</code></td>
+
+			<td><code>bool|array</code></td>
+
+			<td>Allowed inline styles. <code>false</code> = none.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3><code>allowedTags</code></h3>
+
+<p>Either <code>false</code> (no tags), or an object:</p>
+
+<pre
+class="language-json"><code>{
+    "strong": [],
+    "em": [],
+    "a": ["href", "title"],
+    "code": [],
+    "img": ["src", "alt", "width", "height"]
+}</code></pre>
+
+<p>The value for a tag is a list of allowed attributes.</p>
+
+<p><strong>Note:</strong> An empty array <code>[]</code> is serialized in PHP as
+<code>[]</code>, but in TS it is interpreted as an empty object <code>{}</code>.
+This is a special case — an empty <code>allowedTags</code> means
+“no tags”.</p>
+
+<h2>What JSON does not support</h2>
+
+<p>The following things <strong>cannot</strong> be transferred via JSON, because
+they are not serializable:</p>
+
+<ul>
+	<li><strong>Renderer handlers</strong> (closures) –
+	<code>$texy-&gt;htmlOutput-&gt;addRenderer(...)</code></li>
+
+	<li><strong>Custom AST traversals</strong> –
+	<code>$texy-&gt;addPass(...)</code></li>
+
+	<li><strong>Custom syntaxes</strong> –
+	<code>$texy-&gt;addInlineSyntax(...)</code>,
+	<code>$texy-&gt;addBlockSyntax(...)</code></li>
+</ul>
+
+<p>If the host application uses them, <strong>the preview will differ from the
+actual rendering</strong>. This is a deliberate limitation of the security
+model – the endpoint is self-contained and does not accept
+executable code.</p>
+
+<h2>Sharing configuration between preview and rendering</h2>
+
+<p>To ensure consistency, use <code>Config::extract()</code> (from your Texy
+instance) and <code>Config::apply()</code> (for rendering):</p>
+
+<pre
+class="language-php"><code>// In the application
+$texy = new Texy();
+$texy-&gt;allowedSyntax['phrase/strong'] = true;
+// ... other settings
+
+// For the preview
+$config = Texyla\Config::extract($texy);
+
+// For the actual rendering
+$html = (new Texyla\Endpoint())-&gt;render($text, $config);</code></pre>
+
+<p>This guarantees that both the preview and the actual rendering use the same
+configuration.</p>
+
+<h2><code>valid-syntax-keys.json</code></h2>
+
+<p>Registry of valid Texy 4 syntaxes. It contains a <strong>flat list of
+strings</strong> – all native Texy 4 syntaxes.</p>
+
+<p><strong>Path:</strong> <code>Texyla/config/valid-syntax-keys.json</code></p>
+
+<p><strong>Usage:</strong></p>
+
+<ul>
+	<li>PHP: <code>Config::loadValidSyntaxKeys()</code></li>
+
+	<li>TS: <code>getValidSyntaxKeys()</code> (in
+	<code>syntax-registry.ts</code>)</li>
+</ul>
+
+<p><strong>Maintenance:</strong> When Texy 4 adds a new syntax, add it to the
+registry. Otherwise Texyla will reject it (in <code>apply()</code>) or filter it
+out with a warning (in <code>extract()</code>).</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

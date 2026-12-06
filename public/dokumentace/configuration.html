@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Konfigurace — Texyla</title>
+    <meta name="description" content="Jak nastavit Texy přes JSON a co server dovolí.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html" class="is-active">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/configuration.html">English</a></p><h1>Konfigurace</h1>
+
+<p>Texyla přenáší konfiguraci Texy 4 přes JSON. JSON obsahuje <strong>jen
+serializovatelná data</strong> – žádné callbacky, vlastní renderery ani
+AST průchody.</p>
+
+<h2>Struktura</h2>
+
+<pre
+class="language-json"><code>{
+    "allowedSyntax": [
+        "phrase/strong",
+        "phrase/em",
+        "heading/surrounded"
+    ],
+    "warnings": [],
+    "config": {
+        "locale": "cs",
+        "typography": true,
+        "hyphenation": false,
+        "headingTop": 3,
+        "mergeLines": true
+    },
+    "htmlPolicy": {
+        "allowedTags": {
+            "strong": [],
+            "em": [],
+            "a": ["href", "title"]
+        },
+        "allowedClasses": false,
+        "allowedStyles": false
+    }
+}</code></pre>
+
+<h2><code>allowedSyntax</code></h2>
+
+<p><strong>Seznam řetězců</strong> – názvy povolených syntaxí Texy
+4.</p>
+
+<pre
+class="language-json"><code>"allowedSyntax": ["phrase/strong", "phrase/em", "heading/surrounded"]</code></pre>
+
+<p><strong>Validace:</strong> Každá syntaxe musí být v
+<code>Texyla/config/valid-syntax-keys.json</code>. Pokud není, PHP ji vyřadí
+a v <code>extract()</code> skončí ve <code>warnings</code>. V
+<code>apply()</code> skončí v <code>messages.error</code> (nebo
+<code>messages.warning</code>).</p>
+
+<p><strong>Důležité:</strong> Výchozí stav po <code>Config::apply()</code>
+je <strong>vše zakázáno</strong>. Musíte explicitně povolit to, co
+chcete.</p>
+
+<p><strong>Pozn.:</strong> Registr <code>valid-syntax-keys.json</code> je
+jediný zdroj pravdy pro PHP i TypeScript. Obsahuje všechny nativní syntaxe
+Texy 4. Uživatelské syntaxe (mimo registr) se v Texyle nepodporují —
+jsou ignorovány s varováním.</p>
+
+<h2><code>warnings</code></h2>
+
+<p><strong>Pole objektů</strong> – varování z
+<code>Config::extract()</code>. Obsahuje neznámé syntaxe (povolené v Texy,
+ale ne v <code>valid-syntax-keys.json</code>).</p>
+
+<pre
+class="language-json"><code>"warnings": [
+    {
+        "code": "unknown-syntax",
+        "message": "Syntaxe \"blog/mention\" je povolena ve vašem nastavení Texy, ale Texyla ji nezná. Z důvodu bezpečnosti byla ignorována.",
+        "syntax": "blog/mention"
+    }
+]</code></pre>
+
+<p><strong>Pozn.:</strong> <code>warnings</code> jsou <strong>jen výstup
+<code>extract()</code></strong> (pro inicializaci editoru). V requestu na
+endpoint se <strong>neposílají</strong>.</p>
+
+<h2><code>config</code></h2>
+
+<p>Nastavení chování Texy 4. Podporované vlastnosti:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Vlastnost</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>locale</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Jazyk (<code>cs</code>, <code>en</code>, …) pro typografii</td>
+		</tr>
+
+		<tr>
+			<td><code>typography</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Typografické úpravy (uvozovky, pomlčky)</td>
+		</tr>
+
+		<tr>
+			<td><code>hyphenation</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Dělení dlouhých slov</td>
+		</tr>
+
+		<tr>
+			<td><code>hyphenationWordLimit</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Limit pro dělení slov</td>
+		</tr>
+
+		<tr>
+			<td><code>headingTop</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Nevyšší úroveň nadpisu (1–6)</td>
+		</tr>
+
+		<tr>
+			<td><code>headingIds</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Generovat <code>id</code> pro nadpisy</td>
+		</tr>
+
+		<tr>
+			<td><code>headingIdPrefix</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Prefix pro <code>id</code> nadpisů</td>
+		</tr>
+
+		<tr>
+			<td><code>mergeLines</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Slučovat řádky do odstavců</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Validace:</strong> <code>headingTop</code> musí být
+1–6. Ostatní hodnoty musí odpovídat typu.</p>
+
+<h2><code>htmlPolicy</code></h2>
+
+<p>Bezpečnostní pravidla pro HTML výstup.</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Vlastnost</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>allowedTags</code></td>
+
+			<td><code>bool|object</code></td>
+
+			<td>Povolené HTML tagy a atributy. <code>false</code> = žádné.</td>
+		</tr>
+
+		<tr>
+			<td><code>allowedClasses</code></td>
+
+			<td><code>bool|array</code></td>
+
+			<td>Povolené CSS třídy. <code>false</code> = žádné.</td>
+		</tr>
+
+		<tr>
+			<td><code>allowedStyles</code></td>
+
+			<td><code>bool|array</code></td>
+
+			<td>Povolené inline styly. <code>false</code> = žádné.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3><code>allowedTags</code></h3>
+
+<p>Buď <code>false</code> (žádné tagy), nebo objekt:</p>
+
+<pre
+class="language-json"><code>{
+    "strong": [],
+    "em": [],
+    "a": ["href", "title"],
+    "code": [],
+    "img": ["src", "alt", "width", "height"]
+}</code></pre>
+
+<p>Hodnota u tagu je seznam povolených atributů.</p>
+
+<p><strong>Pozn.:</strong> Prázdné pole <code>[]</code> se v PHP serializuje
+jako <code>[]</code>, ale v TS se interpretuje jako prázdný objekt
+<code>{}</code>. To je speciální případ — prázdné
+<code>allowedTags</code> znamená „žádné tagy“.</p>
+
+<h2>Co JSON nepodporuje</h2>
+
+<p>Tyto věci <strong>nelze</strong> přenést přes JSON, protože nejsou
+serializovatelné:</p>
+
+<ul>
+	<li><strong>Renderer handlery</strong> (closure) –
+	<code>$texy-&gt;htmlOutput-&gt;addRenderer(...)</code></li>
+
+	<li><strong>Vlastní AST průchody</strong> –
+	<code>$texy-&gt;addPass(...)</code></li>
+
+	<li><strong>Vlastní syntaxe</strong> –
+	<code>$texy-&gt;addInlineSyntax(...)</code>,
+	<code>$texy-&gt;addBlockSyntax(...)</code></li>
+</ul>
+
+<p>Pokud je hostitelská aplikace používá, <strong>náhled se bude lišit od
+skutečného renderování</strong>. To je vědomé omezení bezpečnostního
+modelu – endpoint je soběstačný a nepřijímá spustitelný kód.</p>
+
+<h2>Sdílení konfigurace mezi náhledem a renderováním</h2>
+
+<p>Pro zajištění shody použijte <code>Config::extract()</code> (z vaší
+Texy instance) a <code>Config::apply()</code> (pro renderování):</p>
+
+<pre
+class="language-php"><code>// V aplikaci
+$texy = new Texy();
+$texy-&gt;allowedSyntax['phrase/strong'] = true;
+// ... další nastavení
+
+// Pro náhled
+$config = Texyla\Config::extract($texy);
+
+// Pro skutečné renderování
+$html = (new Texyla\Endpoint())-&gt;render($text, $config);</code></pre>
+
+<p>Tím je garantováno, že náhled i skutečné renderování používají
+stejnou konfiguraci.</p>
+
+<h2><code>valid-syntax-keys.json</code></h2>
+
+<p>Registr platných syntaxí Texy 4. Obsahuje <strong>plochý seznam
+řetězců</strong> – všechny nativní syntaxe Texy 4.</p>
+
+<p><strong>Cesta:</strong> <code>Texyla/config/valid-syntax-keys.json</code></p>
+
+<p><strong>Použití:</strong></p>
+
+<ul>
+	<li>PHP: <code>Config::loadValidSyntaxKeys()</code></li>
+
+	<li>TS: <code>getValidSyntaxKeys()</code> (v
+	<code>syntax-registry.ts</code>)</li>
+</ul>
+
+<p><strong>Údržba:</strong> Když Texy 4 přidá novou syntaxi, doplňte ji
+do registru. Jinak ji Texyla odmítne (v <code>apply()</code>) nebo vyřadí
+s varováním (v <code>extract()</code>).</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

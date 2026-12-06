@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Texyla – editor lifecycle specification — Texyla</title>
+    <meta name="description" content="Initialization, termination and instance isolation.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html">Public API</a></li><li><a href="/en/docs/configuration.html">Configuration</a></li><li><a href="/en/docs/editor.html">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html" class="is-active">Lifecycle</a></li><li><a href="/en/docs/security.html">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/lifecycle.html">Česky</a></p><h1>Texyla – editor lifecycle specification</h1>
+
+<p><strong>Version:</strong> 1.0<br>
+<strong>Project:</strong> Texyla<br>
+<strong>Status:</strong> Approved lifecycle rules; only the explicitly stated
+implementation contracts remain open.</p>
+
+<hr>
+
+<h2>1. Purpose</h2>
+
+<p>This document defines the lifecycle of a single Texyla editor instance.</p>
+
+<p>It establishes:</p>
+
+<ul>
+	<li>how an instance is created,</li>
+
+	<li>how its initialization proceeds,</li>
+
+	<li>when it is ready for use,</li>
+
+	<li>how it behaves during use,</li>
+
+	<li>how it is terminated,</li>
+
+	<li>how its resources are released,</li>
+
+	<li>under what conditions it can be initialized again.</li>
+</ul>
+
+<p>The lifecycle must support multiple independent editors on a
+single page.</p>
+
+<h2>2. Basic rules</h2>
+
+<ol>
+	<li>Each textarea can have at most one active Texyla instance.</li>
+
+	<li>Each instance has its own state and configuration.</li>
+
+	<li>An instance must not affect other instances.</li>
+
+	<li>Initialization must not create duplicate DOM elements or event
+	listeners.</li>
+
+	<li>Termination must release the resources created by the given instance.</li>
+
+	<li>After termination, it must be possible to initialize the same
+	textarea again.</li>
+
+	<li>A failure of one instance must not automatically terminate the other
+	instances.</li>
+
+	<li>The internal lifecycle state is not part of the public API.</li>
+</ol>
+
+<h2>3. Internal instance states</h2>
+
+<p>An instance uses the following internal states:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>State</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>created</code></td>
+
+			<td>The instance has been created, but initialization has not started yet.</td>
+		</tr>
+
+		<tr>
+			<td><code>initializing</code></td>
+
+			<td>Input validation, configuration checking, and editor preparation are in
+			progress.</td>
+		</tr>
+
+		<tr>
+			<td><code>ready</code></td>
+
+			<td>The editor is fully ready for use.</td>
+		</tr>
+
+		<tr>
+			<td><code>destroying</code></td>
+
+			<td>The instance is being terminated and its resources released.</td>
+		</tr>
+
+		<tr>
+			<td><code>destroyed</code></td>
+
+			<td>The instance has been terminated.</td>
+		</tr>
+
+		<tr>
+			<td><code>failed</code></td>
+
+			<td>Initialization ended with an error.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>The states are internal. The surrounding application must not change them
+directly or use them as part of the public API.</p>
+
+<h2>4. Initialization</h2>
+
+<p>Public method:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(textarea, options);</code></pre>
+
+<h3>4.1 Synchronous initialization</h3>
+
+<p><code>Texyla.init()</code> is synchronous.</p>
+
+<ul>
+	<li>It returns the instance object only after initialization has completed.</li>
+
+	<li>After it returns, the editor must be ready for use.</li>
+
+	<li>Initialization does not return a <code>Promise</code> and does not require
+	<code>async/await</code>.</li>
+
+	<li>All JavaScript parts needed for initialization must be loaded before the
+	method is called.</li>
+
+	<li>The configuration and the required data must be available
+	synchronously.</li>
+</ul>
+
+<p>Operations that naturally require communication with the server, such as
+generating the preview, remain asynchronous.</p>
+
+<h3>4.2 Validation and preparation</h3>
+
+<p>Initialization includes in particular:</p>
+
+<ol>
+	<li>validating the input element,</li>
+
+	<li>checking whether an instance already exists for the textarea,</li>
+
+	<li>loading and validating the configuration,</li>
+
+	<li>obtaining the allowed syntaxes,</li>
+
+	<li>preparing the instance's internal state,</li>
+
+	<li>creating the editor's DOM structure,</li>
+
+	<li>building the toolbar according to the allowed syntax,</li>
+
+	<li>preparing the dialogs and the preview,</li>
+
+	<li>applying the selected theme,</li>
+
+	<li>registering the internal listeners required for the editor to function.</li>
+</ol>
+
+<p>After all mandatory steps have completed successfully, the instance
+transitions to the <code>ready</code> state.</p>
+
+<h3>4.3 Repeated call</h3>
+
+<p>If the <code>init()</code> method is called repeatedly on the same textarea,
+it returns the already existing active instance.</p>
+
+<p>It must not:</p>
+
+<ul>
+	<li>create a second instance,</li>
+
+	<li>add duplicate DOM elements,</li>
+
+	<li>register duplicate listeners,</li>
+
+	<li>automatically change the configuration of the existing instance.</li>
+</ul>
+
+<p>Calling <code>init()</code> repeatedly is not a way to change the
+configuration of an already existing editor.</p>
+
+<h3>4.4 Initialization failure</h3>
+
+<p>If initialization fails:</p>
+
+<ol>
+	<li>initialization stops,</li>
+
+	<li>Texyla cleans up all resources that it created during the failed
+	initialization,</li>
+
+	<li>it removes the created DOM elements and listeners,</li>
+
+	<li>it cancels the started asynchronous operations where possible,</li>
+
+	<li>the original textarea and its content remain preserved,</li>
+
+	<li>the instance transitions to the internal <code>failed</code> state,</li>
+
+	<li>the <code>init()</code> method reports the error by throwing an exception
+	(<code>throw</code>).</li>
+</ol>
+
+<p>The caller can catch the error using <code>try/catch</code>.</p>
+
+<p>Exceptions are used for genuinely erroneous states, not as a common way of
+controlling program flow.</p>
+
+<h2>5. Initializing multiple editors</h2>
+
+<p>The <code>Texyla.initAll(root, options)</code> method initializes the
+matching editors within the given DOM root.</p>
+
+<p>A failure while initializing one textarea must not stop the processing of
+other textareas.</p>
+
+<p>The following applies:</p>
+
+<ul>
+	<li>the error is caught at the level of the specific instance,</li>
+
+	<li>initialization of the other textareas continues,</li>
+
+	<li>successfully created instances remain functional,</li>
+
+	<li>the failed textarea remains preserved in its original state,</li>
+
+	<li>errors must not be silently ignored.</li>
+</ul>
+
+<p>The developer must be able to determine which textarea failed and why.</p>
+
+<p><code>initAll()</code> returns the array of created instances and stores
+errors in <code>getGlobalErrors()</code>; each error carries the textarea it
+concerns in the <code>element</code> field.</p>
+
+<h2>6. Dynamically added editors</h2>
+
+<p>Texyla will not automatically observe DOM changes.</p>
+
+<p>It will not use <code>MutationObserver</code> or any other mechanism for
+automatically finding and initializing newly added textareas.</p>
+
+<p>If the surrounding application dynamically adds a new textarea, it must
+itself explicitly call:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(textarea);</code></pre>
+
+<p>Therefore:</p>
+
+<ul>
+	<li>no automatic DOM observation,</li>
+
+	<li>no automatic initialization of newly added textareas,</li>
+
+	<li>no unnecessary overhead from observing the page,</li>
+
+	<li>full control over initialization remains with the surrounding
+	application.</li>
+</ul>
+
+<h2>7. Content changes and preview updates</h2>
+
+<p>Texyla will not observe changes to the textarea value made by the surrounding
+application.</p>
+
+<p>It will not observe the entire DOM or install any other mechanisms that would
+automatically detect changes made outside the editor.</p>
+
+<p>A single uniform rule applies to all programmatic content changes:</p>
+
+<ul>
+	<li>changing <code>textarea.value</code> does not by itself refresh the
+	preview,</li>
+
+	<li>calling <code>editor.setValue(text)</code> does not by itself refresh the
+	preview,</li>
+
+	<li>the surrounding application must request a preview refresh by explicitly
+	calling <code>editor.refreshPreview()</code>.</li>
+</ul>
+
+<p>Example of changing the value directly through the textarea:</p>
+
+<pre
+class="language-javascript"><code>textarea.value = 'Nový obsah';
+editor.refreshPreview();</code></pre>
+
+<p>Example of changing the value through the instance's public API:</p>
+
+<pre
+class="language-javascript"><code>editor.setValue('Nový obsah');
+editor.refreshPreview();</code></pre>
+
+<p>The <code>setValue(text)</code> method therefore sets the editor's content,
+but does not itself trigger a preview update.</p>
+
+<p>The <code>refreshPreview()</code> method is an explicit request to generate a
+new preview.</p>
+
+<p>Normal typing by the user in the editor follows the standard automatic
+preview update mechanism. This rule concerns programmatic content changes made
+by the surrounding application or through the public API.</p>
+
+<h2>8. Asynchronous operations</h2>
+
+<p>The preview and any other requests to the server may run asynchronously.</p>
+
+<p>The following must hold:</p>
+
+<ul>
+	<li>a response always belongs to a specific instance and a specific
+	request,</li>
+
+	<li>a stale response must not overwrite a newer preview,</li>
+
+	<li>a response must not modify the instance's DOM after the instance has been
+	terminated,</li>
+
+	<li>when an instance is terminated, any in-flight requests must be cancelled
+	where possible,</li>
+
+	<li>any errors are passed only to the relevant instance.</li>
+</ul>
+
+<p>For example, <code>AbortController</code> can be used to cancel requests.</p>
+
+<p>Each instance manages its requests independently.</p>
+
+<h2>9. Terminating an instance</h2>
+
+<p>Termination can be triggered by:</p>
+
+<pre class="language-javascript"><code>editor.destroy();</code></pre>
+
+<p>or:</p>
+
+<pre class="language-javascript"><code>Texyla.destroy(textarea);</code></pre>
+
+<p>Termination must be idempotent.</p>
+
+<p>The first call performs the complete termination of the instance. Every
+subsequent call on an already terminated instance ends safely without an
+exception, warning, or side effects.</p>
+
+<p>On the first termination, the instance must:</p>
+
+<ol>
+	<li>transition to the <code>destroying</code> state,</li>
+
+	<li>prevent further internal operations from starting,</li>
+
+	<li>terminate or cancel any in-flight asynchronous operations where
+	possible,</li>
+
+	<li>remove its own event listeners,</li>
+
+	<li>remove its own DOM elements,</li>
+
+	<li>restore the original state of the textarea,</li>
+
+	<li>release its own resources,</li>
+
+	<li>remove itself from the registry of active instances,</li>
+
+	<li>transition to the <code>destroyed</code> state.</li>
+</ol>
+
+<p>Terminating one instance must not affect the other editors.</p>
+
+<h3>9.1 Restoring the original textarea</h3>
+
+<p>After termination, the textarea must be returned to its original state.</p>
+
+<p>This means:</p>
+
+<ul>
+	<li>remove the toolbar and all elements created by Texyla,</li>
+
+	<li>remove its own dialogs and preview,</li>
+
+	<li>restore the original textarea attributes,</li>
+
+	<li>restore the original CSS styles and classes that Texyla changed,</li>
+
+	<li>preserve the current text content of the textarea,</li>
+
+	<li>preserve the original DOM element and its identity,</li>
+
+	<li>preserve changes made by the surrounding application that Texyla itself did
+	not make.</li>
+</ul>
+
+<p>While restoring the original state, Texyla must not overwrite changes that
+the surrounding application made in the meantime and that are not its own.</p>
+
+<p>After the restoration, it must be possible to initialize the same
+textarea again.</p>
+
+<h2>10. Terminating multiple instances</h2>
+
+<p>The <code>Texyla.destroyAll()</code> method attempts to terminate all active
+instances.</p>
+
+<p>A failure while terminating one instance must not prevent an attempt to
+terminate the other instances.</p>
+
+<p>Each instance is terminated independently.</p>
+
+<h2>11. Isolation of errors and asynchronous operations</h2>
+
+<p>A failure of one instance must not terminate or damage other instances.</p>
+
+<p>This applies to:</p>
+
+<ul>
+	<li>initialization,</li>
+
+	<li>normal operation,</li>
+
+	<li>communication with the endpoint,</li>
+
+	<li>preview updates,</li>
+
+	<li>instance termination.</li>
+</ul>
+
+<p>A late asynchronous response must not change the DOM of a terminated instance
+or overwrite a newer preview result.</p>
+
+<h2>12. Status of open points</h2>
+
+<ol>
+	<li><code>initAll()</code> returns an array of created instances; errors from
+	the bulk initialization are collected by <code>getGlobalErrors()</code> and
+	cleared by <code>clearGlobalErrors()</code>.</li>
+
+	<li>The <code>INIT_FAILED</code> error carries a reference to the specific
+	textarea in the <code>element</code> field.</li>
+
+	<li>Repeated <code>init()</code> after a failed initialization retries the
+	initialization; the failed instance is removed from the registry.</li>
+
+	<li><code>destroy()</code> returns the textarea to its original position and
+	removes only the <code>data-texyla</code> attribute that it added itself; it
+	does not change the textarea's classes or styles.</li>
+</ol>
+
+<hr>
+
+<p><strong>Goal:</strong> The lifecycle must be predictable, safe, and
+independent of the specific form of the toolbar, dialogs, or theme.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

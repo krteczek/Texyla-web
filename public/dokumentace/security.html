@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bezpečnostní konfigurace — Texyla</title>
+    <meta name="description" content="Limity, serverový strop a bezpečný režim.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html" class="is-active">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/security.html">English</a></p><h1>Bezpečnostní konfigurace</h1>
+
+<p>Endpoint používá tyto konstanty (musí být definované před
+použitím):</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Konstanta</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>TEXYLA_MAX_REQUEST_SIZE</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Max. velikost celého HTTP těla v bajtech.</td>
+		</tr>
+
+		<tr>
+			<td><code>TEXYLA_MAX_INPUT_LENGTH</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Max. délka textu v počtu znaků.</td>
+		</tr>
+
+		<tr>
+			<td><code>TEXYLA_LOG_ERRORS</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Zda logovat chyby přes <code>error_log()</code>.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Pozn.:</strong> Pokud <code>TEXYLA_MAX_REQUEST_SIZE</code> nebo
+<code>TEXYLA_MAX_INPUT_LENGTH</code> nejsou definované, Endpoint vrátí HTTP
+500 (a zaloguje chybu, pokud je <code>TEXYLA_LOG_ERRORS</code> dostupné).</p>
+
+<h2>Serverový strop (volitelný)</h2>
+
+<p>Konfiguraci instance posílá klient, protože endpoint nezná kontext
+hostitelské aplikace. Server ale musí mít možnost určit, co je na něm
+přípustné. K tomu slouží <strong>serverový strop</strong>: pole ve
+stejném tvaru, jako má konfigurace instance.</p>
+
+<p>Strop se hledá v tomto pořadí:</p>
+
+<ol>
+	<li><code>$configDir/texyla-security.json</code> – adresář předaný
+	konstruktoru Endpointu,</li>
+
+	<li><code>TEXYLA_CONFIG_DIR/texyla-security.json</code> – konstanta
+	definovaná hostitelskou aplikací,</li>
+
+	<li><code>Texyla/config/texyla-security.json</code> – soubor dodávaný
+	s knihovnou.</li>
+</ol>
+
+<p>Soubor v adresáři aplikace se použije, jen když existuje. Když
+neexistuje, sáhne se po dodávaném. Když existuje a je rozbitý (neplatný
+JSON nebo struktura), Endpoint vrátí HTTP 500 – bezpečnostní politika se
+nikdy nesmí tiše změnit na jinou.</p>
+
+<p>Cestu k adresáři s konfigurací definuje aplikace ve svém vstupním
+skriptu:</p>
+
+<pre
+class="language-php"><code>define('TEXYLA_CONFIG_DIR', __DIR__ . '/config');
+// Texyla pak hledá {TEXYLA_CONFIG_DIR}/texyla-security.json</code></pre>
+
+<pre
+class="language-json"><code>{
+    "serverConfig": {
+        "allowedSyntax": [
+            "phrase/strong",
+            "phrase/em",
+            "heading/surrounded",
+            "heading/underlined"
+        ]
+    }
+}</code></pre>
+
+<p>Soubor dodávaný s Texylou obsahuje rozumný výchozí strop: běžné
+formátování, odkazy, seznamy, tabulky, obrázky a bloky kódu ano; raw HTML
+(<code>html/tag</code>, <code>block/html</code>) a <code>script</code> ne.</p>
+
+<p>Pravidla:</p>
+
+<ul>
+	<li>strop může jen <strong>zúžit</strong>, nikdy rozšířit (průnik, ne
+	sloučení),</li>
+
+	<li>co strop nezmíní, zůstává na klientovi,</li>
+
+	<li>klíč, který klient vůbec neposlal, se stropem nedoplňuje,</li>
+
+	<li>u <code>config</code> serverová hodnota přebíjí klientskou,</li>
+
+	<li>každé omezení se ohlásí varováním
+	(<code>SERVER_RESTRICTED_SYNTAX</code>,
+	<code>SERVER_RESTRICTED_HTML_POLICY</code>,
+	<code>SERVER_FORCED_CONFIG</code>),</li>
+
+	<li>neplatný strop je chyba nasazení: <code>InvalidArgumentException</code>
+	→ HTTP 500.</li>
+</ul>
+
+<p>Konstruktor má přednost před souborem: <code>new Texyla\Endpoint()</code>
+použije soubor, <code>new Texyla\Endpoint(serverConfig: [...])</code> ho
+přebije a <code>serverConfig: []</code> strop úplně vypne:</p>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();                        // strop z texyla-security.json
+(new Texyla\Endpoint(serverConfig: []))-&gt;handle();        // bez stropu
+(new Texyla\Endpoint(serverConfig: $jinyStrop))-&gt;handle(); // vlastní strop</code></pre>
+
+<p>Bez <code>serverConfig</code> v souboru (nebo s <code>null</code>) server
+nic neomezuje. Texyla tak nerozhoduje za hostitelskou aplikaci.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

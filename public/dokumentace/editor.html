@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editor, toolbar a náhled — Texyla</title>
+    <meta name="description" content="JavaScript, tlačítka, dialogy, témata a náhled.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html" class="is-active">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/editor.html">English</a></p><h1>Editor, toolbar a náhled</h1>
+
+<p>JavaScriptová část Texyly. Vrstvy: <code>index</code> (veřejné API) →
+<code>library</code> (evidence instancí) → <code>instance</code> (jedna
+instance) → <code>toolbar</code>, <code>actions</code>,
+<code>selection</code>, <code>preview</code>, <code>theme</code>.</p>
+
+<h2>Inicializace</h2>
+
+<pre
+class="language-html"><code>&lt;script src="assets/texyla.js"&gt;&lt;/script&gt;</code></pre>
+
+<p><code>assets</code> je veřejná URL cesta, na kterou aplikace publikuje
+<code>texyla.js</code> a <code>themes/</code>; v tomto repu ji generuje build
+do <code>public/assets/</code>.</p>
+
+<p>Po načtení skript sám inicializuje všechny
+<code>&lt;textarea data-texyla-config="…"&gt;</code> ve stránce. Dynamicky
+přidané editory se inicializují ručně:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(document.querySelector('#novy-editor'));</code></pre>
+
+<p><code>init()</code> je synchronní a u stejné textarey vrací existující
+instanci.</p>
+
+<h2>Atributy textarea</h2>
+
+<table>
+	<thead>
+		<tr>
+			<th>Atribut</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>data-texyla</code></td>
+
+			<td>Marker pro CSS tématu. PHP ho posílá, instance ho doplní,
+			pokud chybí.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-texyla-config</code></td>
+
+			<td>JSON konfigurace Texy (výstup <code>Config::toJson()</code>).</td>
+		</tr>
+
+		<tr>
+			<td><code>data-endpoint</code></td>
+
+			<td>URL AJAX endpointu pro náhled. Bez něj náhled nefunguje.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-theme</code></td>
+
+			<td>Název tématu (<code>default</code>, <code>classic</code>, …).</td>
+		</tr>
+
+		<tr>
+			<td><code>data-assets-base</code></td>
+
+			<td>Veřejná URL cesta k assetům (<code>themes/</code>, ikony). Výchozí
+			<code>texyla</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-assets-version</code></td>
+
+			<td>Volitelná verze assetů (<code>?v=…</code>) proti zastaralé cache.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Atributy připraví <code>Texyla\Editor::getAttributes()</code>.</p>
+
+<h2>Toolbar</h2>
+
+<p>Toolbar se sestavuje <strong>dynamicky</strong>: <code>button-map.json</code>
+definuje tlačítka a jejich vazbu na syntaxe (<code>syntax</code> = musí být
+povolené všechny, <code>syntaxAny</code> = stačí jedna),
+<code>getAvailableButtons()</code> vyfiltruje podle <code>allowedSyntax</code>
+z konfigurace.</p>
+
+<p>Pořadí určují skupiny v <code>button-map.json</code>; mezi skupinami se
+vkládá oddělovač. Tlačítka seznamů se sdružují do menu
+<strong>Seznamy</strong>: odrážky, číslovaný, římský, abecední a
+definiční.</p>
+
+<p>Typy tlačítek:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Typ</th>
+
+			<th>Stav</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>wrap</code></td>
+
+			<td>Obalí výběr předponou a příponou.</td>
+		</tr>
+
+		<tr>
+			<td><code>insert</code></td>
+
+			<td>Vloží text na kurzor.</td>
+		</tr>
+
+		<tr>
+			<td><code>dialog</code></td>
+
+			<td>Otevře dialog s poli a vloží sestavenou syntaxi.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3>Dialogy</h3>
+
+<p>Dialog je společný mechanismus. Pole definuje <code>button-map.json</code>
+v <code>dialog.fields</code>, výslednou syntaxi skládá
+<code>insert.template</code>:</p>
+
+<pre
+class="language-json"><code>{
+  "id": "link",
+  "insert": { "template": "\"{text}\":{url}" },
+  "dialog": {
+    "id": "link",
+    "fields": [
+      { "name": "text", "type": "text", "required": true },
+      { "name": "url",  "type": "url",  "required": true }
+    ]
+  }
+}</code></pre>
+
+<p>Typy polí: <code>text</code>, <code>url</code>, <code>number</code> (s
+<code>min</code>/<code>max</code>), <code>textarea</code>, <code>select</code>
+(s <code>options</code>) a <code>checkbox</code>.</p>
+
+<p>Popisky se berou z překladů podle konvence — není je potřeba psát
+do mapy:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Co</th>
+
+			<th>Klíč</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td>titulek dialogu</td>
+
+			<td><code>dialog.&lt;id&gt;.title</code></td>
+		</tr>
+
+		<tr>
+			<td>popisek pole</td>
+
+			<td><code>dialog.&lt;název pole&gt;</code></td>
+		</tr>
+
+		<tr>
+			<td>tlačítka</td>
+
+			<td><code>dialog.submit</code>, <code>dialog.cancel</code></td>
+		</tr>
+
+		<tr>
+			<td>hláška validace</td>
+
+			<td><code>dialog.required</code></td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Chování:</p>
+
+<ul>
+	<li>Enter odešle, Escape a klik mimo dialog zruší,</li>
+
+	<li>povinná pole se ověří před vložením a označí se
+	<code>aria-invalid</code>,</li>
+
+	<li>fokus se po zavření vrátí tam, odkud dialog vznikl,</li>
+
+	<li><code>destroy()</code> instance otevřený dialog zavře,</li>
+
+	<li>textové pole <code>text</code> se předvyplní aktuálním výběrem; pokud
+	ho dialog má, vložení výběr nahradí, jinak se vkládá na kurzor.</li>
+</ul>
+
+<p>Tabulka a obrázek se neskládají šablonou, ale v kódu
+(<code>dialog-forms.ts</code>) — tabulka potřebuje vygenerovat mřížku
+podle počtu řádků a sloupců a obrázek musí zarovnáním uzavřít
+hranatou závorku (<code>[* url .(popis) &lt;]</code>). Stylovaný text se
+skládá také v kódu: Texy zapisuje styl do složených závorek
+(<code>.{color:red}</code>) a šablona by je zaměnila za placeholder.</p>
+
+<p>Hotové dialogy: akronym, odkaz, nadpis obklopený i podtržený, tabulka,
+blok kódu, obrázek a stylovaný text. Jediný připravený, ale vypnutý
+dialog je <code>block-html</code> — <code>block/html</code> není
+v serverovém stropu (<code>texyla-security.json</code>), takže by ho endpoint
+nevykreslil.</p>
+
+<h3>Ikona, znak, nebo text</h3>
+
+<p>Každé tlačítko má v <code>button-map.json</code> tři volitelné
+vrstvy:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Pole</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>glyph</code></td>
+
+			<td>Výchozí znak (např. <code>B</code>, <code>▦</code>,
+			<code>→</code>) – nezávisí na tématu. <code>null</code>
+			= žádný.</td>
+		</tr>
+
+		<tr>
+			<td><code>icon</code></td>
+
+			<td>Název souboru v <code>themes/&lt;téma&gt;/icons/</code> –
+			volitelné.</td>
+		</tr>
+
+		<tr>
+			<td><code>labelKey</code></td>
+
+			<td>Textový label z překladů – použije se, když není znak
+			ani ikona.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Instance vykreslí <strong>ikonu i znak zároveň</strong> a rozhodnutí
+nechá na CSS:</p>
+
+<pre
+class="language-css"><code>/* výchozí: znaky */        .texyla-toolbar__icon { display: none; }
+/* classic: ikony */        .texyla-theme-classic .texyla-toolbar__icon  { display: block; }
+                            .texyla-theme-classic .texyla-toolbar__glyph { display: none; }</code></pre>
+
+<p>Když tlačítko ikonu nemá (nebo se nenačte), dostane atribut
+<code>data-no-icon</code> a zobrazí se jeho znak. Téma tak nemusí mít
+kompletní sadu ikon a přesto je použitelné.</p>
+
+<p>Přístupný název nese <code>aria-label</code> z <code>titleKey</code>;
+znak i ikona jsou dekorace (<code>aria-hidden</code>, respektive
+prázdný <code>alt</code>).</p>
+
+<h3>Menu v toolbaru</h3>
+
+<p>Tlačítka, která mají v <code>button-map.json</code> vyplněné
+<code>menu</code>, se nevysypou naplocho — seskupí se do rozbalovacího
+menu. Trigger nese znak první dostupné položky a šipku.</p>
+
+<p>Chování: klik otevře panel, Escape nebo klik mimo zavře, otevřené je
+vždy nejvýš jedno menu. Po <code>destroy()</code> se otevřená menu zavřou.
+Panel má <code>role="menu"</code>, položky <code>role="menuitem"</code> a
+trigger <code>aria-haspopup</code> / <code>aria-expanded</code>.</p>
+
+<h3>Chyby a o aplikaci</h3>
+
+<p>Vpravo v toolbaru jsou dvě stavová tlačítka:</p>
+
+<ul>
+	<li><strong>chyby</strong> (⚠ s počtem) — zobrazí se, jen když instance
+	nějaké chyby nebo varování má; klik otevře seznam se závažností, kódem
+	a textem,</li>
+
+	<li><strong>o aplikaci</strong> (logo Texyly) — verze, odkazy na dokumentaci
+	a na <code>texyla.krteczek.cz</code>.</li>
+</ul>
+
+<p>Obě používají stejný dialogový mechanismus jako akce, takže se
+zavírají stejně (Escape, klik mimo, tlačítko).</p>
+
+<h2>Náhled</h2>
+
+<p>Náhled je pod textareou a přepíná se tlačítkem
+<code>.texyla-preview-btn</code>.</p>
+
+<ul>
+	<li>Tlačítko přepne editor ↔ náhled; v režimu náhledu je textarea
+	i toolbar skrytý.</li>
+
+	<li>Požadavek se posílá při každém přepnutí do náhledu, ne během
+	psaní. Náhled se tedy sám neobnovuje — obnovení je vždy
+	vyžádané.</li>
+
+	<li>Během načítání je tlačítko zamčené a panel ukazuje
+	„Načítám…“.</li>
+
+	<li>Prázdné HTML se zobrazí jako „Žádný obsah“.</li>
+
+	<li>Pod vykresleným HTML je rozbalovací „Zdrojové HTML“
+	(<code>.texyla-preview-source</code>), takže je vidět přesně to, co endpoint
+	vrátil.</li>
+
+	<li>Chyba (HTTP, neplatný JSON, neplatný kontrakt,
+	<code>success: false</code>) se zobrazí v panelu jako
+	<code>.texyla-error</code>; <strong>obsah textarea zůstává
+	nedotčen</strong>.</li>
+
+	<li>Zastaralá odpověď se zahodí a po <code>destroy()</code> náhled do DOM
+	nezasahuje.</li>
+</ul>
+
+<p>Programová změna obsahu náhled neobnoví:</p>
+
+<pre
+class="language-javascript"><code>editor.setValue('Nový obsah');
+editor.refreshPreview();   // explicitní požadavek na nový náhled</code></pre>
+
+<p><code>refreshPreview()</code> náhled pouze vytvoří a vykreslí do panelu;
+nepřepíná režim.</p>
+
+<p>Komunikace se serverem (<code>endpoint-client</code>) je oddělená od
+vykreslení (<code>preview</code>), takže obojí jde testovat samostatně.</p>
+
+<h2>Třídy a témata</h2>
+
+<p>Instance vytváří tuto strukturu:</p>
+
+<pre
+class="language-html"><code>&lt;div class="texyla-wrap texyla-theme-classic"&gt;
+    &lt;div class="texyla-toolbar" role="toolbar"&gt;
+        &lt;button class="texyla-toolbar__btn" data-button-id="bold" aria-label="Tučné"&gt;
+            &lt;img class="texyla-toolbar__icon" alt=""&gt;
+            &lt;span class="texyla-toolbar__glyph" aria-hidden="true"&gt;B&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;span class="texyla-toolbar__separator" aria-hidden="true"&gt;&lt;/span&gt;
+        &lt;button class="texyla-toolbar__btn texyla-toolbar__btn--text"&gt;…&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;textarea data-texyla="1" …&gt;&lt;/textarea&gt;
+    &lt;button class="texyla-preview-btn"&gt;Náhled&lt;/button&gt;
+    &lt;div class="texyla-preview" hidden&gt;
+        &lt;div class="texyla-preview-rendered"&gt;…&lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+<p>Téma se aplikuje dvěma způsoby:</p>
+
+<ol>
+	<li>třídou <code>texyla-theme-&lt;název&gt;</code> na wrapperu,</li>
+
+	<li>načtením <code>CSS</code> z
+	<code>&lt;assets-base&gt;/themes/&lt;název&gt;/theme.css</code> (jednou za
+	stránku; pokud je stejný soubor už v HTML staticky, nic se nevkládá).</li>
+</ol>
+
+<p>Ikony se načítají z
+<code>&lt;assets-base&gt;/themes/&lt;název&gt;/icons/</code>.</p>
+
+<h3>Témata v balíčku</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Téma</th>
+
+			<th>Tlačítka</th>
+
+			<th>Poznámka</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>default</code></td>
+
+			<td>znaky</td>
+
+			<td>bez assetů, výchozí</td>
+		</tr>
+
+		<tr>
+			<td><code>classic</code></td>
+
+			<td>PNG ikony</td>
+
+			<td>vzhled původní Texyly od Jana Marka; znak slouží jako záloha</td>
+		</tr>
+
+		<tr>
+			<td><code>modern</code></td>
+
+			<td>znaky</td>
+
+			<td>bez assetů, světlý i tmavý režim
+			(<code>prefers-color-scheme</code>)</td>
+		</tr>
+
+		<tr>
+			<td><code>classic1</code></td>
+
+			<td>—</td>
+
+			<td>záložní kopie, nemění se</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Téma ovlivňuje pouze vzhled, nikdy funkčnost. Nové téma:</p>
+
+<ol>
+	<li>vytvořte <code>Texyla/themes/moje/theme.css</code>,</li>
+
+	<li>nastavte <code>data-theme="moje"</code>.</li>
+</ol>
+
+<p>Téma může použít vlastní ikony (a znaky skrýt), nebo nemít žádné
+assety a nechat kreslit znaky — stačí dvě CSS pravidla
+popsaná výše.</p>
+
+<h2>Chyby a varování</h2>
+
+<p>Instance sbírá chyby a varování (<code>getErrors()</code>). Zdroj
+(<code>source</code>) rozlišuje <code>config</code>, <code>endpoint</code>,
+<code>texy</code>, <code>instance</code> a <code>external</code>. Zprávy z PHP
+se do seznamu promítnou při inicializaci (varování z konfigurace) a po
+každém požadavku na náhled.</p>
+
+<p>Chyba z hromadné inicializace (<code>initAll()</code>) je v
+<code>getGlobalErrors()</code> a v poli <code>element</code> nese textareu,
+které se týká — takže je dohledatelné, která z nich selhala.
+<code>clearGlobalErrors()</code> je z API odstraní; hodí se při dynamickém
+vytváření a rušení editorů, aby chyby nedržely reference na staré
+textarey.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

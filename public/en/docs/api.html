@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Public API — Texyla</title>
+    <meta name="description" content="Editor, Config and Endpoint – the public PHP API.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html" class="is-active">Public API</a></li><li><a href="/en/docs/configuration.html">Configuration</a></li><li><a href="/en/docs/editor.html">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html">Lifecycle</a></li><li><a href="/en/docs/security.html">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/api.html">Česky</a></p><h1>Public API</h1>
+
+<p>Texyla provides three classes and one factory function.</p>
+
+<h2><code>Texyla\editor(): Editor</code></h2>
+
+<p>Factory function for creating an <code>Editor</code> instance.</p>
+
+<pre class="language-php"><code>$editor = Texyla\editor();</code></pre>
+
+<h2><code>Texyla\Editor</code></h2>
+
+<p>Prepares HTML attributes for <code>&lt;textarea&gt;</code>.</p>
+
+<h3><code>getAttributes(Texy $texy, string $endpoint, string $theme = 'default', string $assetsBaseUrl = 'texyla', ?string $assetsVersion = null): array&lt;string, string&gt;</code></h3>
+
+<p>Returns a map of HTML attribute → value. The values are escaped for the
+HTML attribute context.</p>
+
+<p><code>$assetsVersion</code> is an optional asset version: it is appended as
+<code>?v=…</code> to the theme CSS as well as to the icons, so that after a
+theme is modified the browser does not use an old cached copy. In practice, the
+file modification time (<code>filemtime</code>) is passed.</p>
+
+<p><code>$assetsBaseUrl</code> is a <strong>public URL path</strong> where the
+host application serves the assets — not a path on disk. It must match the
+location of <code>texyla.js</code>, <code>themes/</code>, and
+<code>texyla.png</code> in the document root (for example
+<code>assets</code>).</p>
+
+<pre
+class="language-php"><code>$attributes = Texyla\editor()-&gt;getAttributes(
+    $texy,                  // Texy\Texy instance
+    'texyla-endpoint.php',  // AJAX endpoint URL
+    'default',              // theme
+    'assets',               // public URL path to assets
+);</code></pre>
+
+<p>Usage in a template:</p>
+
+<pre
+class="language-php"><code>&lt;textarea name="content" &lt;?php foreach ($attributes as $attr =&gt; $value): ?&gt;
+    &lt;?= $attr ?&gt;="&lt;?= $value ?&gt;"
+&lt;?php endforeach ?&gt;&gt;&lt;/textarea&gt;</code></pre>
+
+<p><strong>Parameters:</strong></p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Parameter</th>
+
+			<th>Type</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>$texy</code></td>
+
+			<td><code>Texy\Texy</code></td>
+
+			<td>Texy instance from which the configuration is extracted</td>
+		</tr>
+
+		<tr>
+			<td><code>$endpoint</code></td>
+
+			<td><code>string</code></td>
+
+			<td>URL of the AJAX endpoint (must be publicly accessible)</td>
+		</tr>
+
+		<tr>
+			<td><code>$theme</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Theme name (<code>default</code>, <code>classic</code>, …)</td>
+		</tr>
+
+		<tr>
+			<td><code>$assetsBaseUrl</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Public URL path to the assets (<code>themes/</code>, <code>texyla.js</code>,
+			<code>texyla.png</code>)</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Returns:</strong> <code>array&lt;string, string&gt;</code> – the
+attributes <code>data-texyla</code>, <code>data-texyla-config</code>,
+<code>data-endpoint</code>, <code>data-theme</code>,
+<code>data-assets-base</code>.</p>
+
+<h2><code>Texyla\Config</code></h2>
+
+<p>Extraction and application of the serializable Texy 4 configuration.</p>
+
+<h3><code>extract(Texy $texy): array</code></h3>
+
+<p>Extracts the configuration from a Texy instance into a
+serializable array.</p>
+
+<pre
+class="language-php"><code>$config = Texyla\Config::extract($texy);</code></pre>
+
+<p>Returns:</p>
+
+<pre
+class="language-php"><code>[
+    'allowedSyntax' =&gt; ['phrase/strong', 'phrase/em', ...],
+    'warnings' =&gt; [
+        [
+            'code' =&gt; 'unknown-syntax',
+            'message' =&gt; 'Syntax "blog/mention" is enabled in your Texy settings, but Texyla does not know it. It was ignored for security reasons.',
+            'syntax' =&gt; 'blog/mention',
+        ],
+    ],
+    'config' =&gt; ['locale' =&gt; 'cs', 'typography' =&gt; true, ...],
+    'htmlPolicy' =&gt; ['allowedTags' =&gt; [...], 'allowedClasses' =&gt; false, ...],
+]</code></pre>
+
+<p><strong>Note:</strong> <code>allowedSyntax</code> contains <strong>only
+syntaxes from <code>valid-syntax-keys.json</code></strong>. Other enabled
+syntaxes (user-defined) are moved to <code>warnings</code>.</p>
+
+<h3><code>apply(Texy $texy, array $config): array</code></h3>
+
+<p>Applies the configuration to a Texy instance. <strong>Default state:
+everything disabled.</strong> Only what is in <code>$config</code> is
+enabled.</p>
+
+<pre
+class="language-php"><code>$messages = Texyla\Config::apply($texy, $config);</code></pre>
+
+<p><strong>Returns a message structure:</strong></p>
+
+<pre
+class="language-php"><code>[
+    'error' =&gt; [
+        ['code' =&gt; 'INVALID_ALLOWED_SYNTAX', 'message' =&gt; '...'],
+    ],
+    'warning' =&gt; [
+        ['code' =&gt; 'UNKNOWN_SYNTAX', 'message' =&gt; '...'],
+    ],
+]</code></pre>
+
+<p><strong>Invalid items are not raised as an exception</strong> — they are
+moved to <code>error</code> or <code>warning</code> and processing continues.
+Valid items are applied.</p>
+
+<h3><code>constrain(array $requested, array $server): array</code></h3>
+
+<p>Intersects the client configuration with the server ceiling. The ceiling has
+the same shape as the instance configuration and can only
+<strong>narrow</strong> it, never widen it. Its purpose is to let the host
+application determine what is permissible on its server without Texyla making
+that decision on its behalf.</p>
+
+<pre
+class="language-php"><code>$result = Texyla\Config::constrain($texyConfig, $serverConfig);
+
+$effective = $result['config'];
+$messages = $result['messages']; // SERVER_* warnings</code></pre>
+
+<p>Whatever the ceiling restricts is returned as a warning:
+<code>SERVER_RESTRICTED_SYNTAX</code>,
+<code>SERVER_RESTRICTED_HTML_POLICY</code>, <code>SERVER_FORCED_CONFIG</code>.
+An invalid ceiling throws <code>\InvalidArgumentException</code>.</p>
+
+<h3><code>toJson(array $config): string</code></h3>
+
+<p>Serializes the configuration to JSON. HTML-sensitive characters are encoded
+using <code>JSON_HEX_*</code>. When inserting the result into an HTML attribute,
+it is still necessary to perform HTML escaping with
+<code>htmlspecialchars()</code>.</p>
+
+<pre
+class="language-php"><code>$json = Texyla\Config::toJson($config);</code></pre>
+
+<h3><code>loadValidSyntaxKeys(): array</code></h3>
+
+<p>Loads the registry of valid syntaxes from
+<code>Texyla/config/valid-syntax-keys.json</code>. Returns
+<code>list&lt;string&gt;</code>. It serves as the single source of truth for
+syntax validation.</p>
+
+<h3><code>loadServerConfig(?string $configDir = null): array</code></h3>
+
+<p>Loads the server ceiling. It looks for the <code>texyla-security.json</code>
+file first in <code>$configDir</code>, then in the directory from the
+<code>TEXYLA_CONFIG_DIR</code> constant, and if it is not there, it uses the
+bundled <code>Texyla/config/texyla-security.json</code>. Returns an array in the
+shape of the instance configuration, or an empty array when there is no ceiling.
+An invalid file throws <code>\RuntimeException</code> (a deployment error) –
+it does not silently fall back to the bundled file.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

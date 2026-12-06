@@ -1,0 +1,213 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "668f029daac740eb3b6883315bf07331",
+    "packages": [
+        {
+            "name": "texy/markdown",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/dg/texy-markdown.git",
+                "reference": "001500f42a3fd8ac0510bbabbbd7076f7851fac0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/dg/texy-markdown/zipball/001500f42a3fd8ac0510bbabbbd7076f7851fac0",
+                "reference": "001500f42a3fd8ac0510bbabbbd7076f7851fac0",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "php": "8.4 - 8.6",
+                "texy/texy": "^4.0"
+            },
+            "require-dev": {
+                "jetbrains/phpstorm-attributes": "^1.2",
+                "nette/phpstan-rules": "^1.0.7",
+                "nette/tester": "^2.7",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.3",
+                "tracy/tracy": "^2.12"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Texy\\Markdown\\": "src"
+                },
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause",
+                "GPL-2.0-only",
+                "GPL-3.0-only"
+            ],
+            "authors": [
+                {
+                    "name": "David Grudl",
+                    "homepage": "https://davidgrudl.com"
+                }
+            ],
+            "description": "📜 Texy Markdown: CommonMark and GitHub Flavored Markdown for Texy, in both directions, so Markdown gets Texy's typography and safe HTML.",
+            "homepage": "https://texy.deegee.dev",
+            "keywords": [
+                "GitHub Flavored Markdown",
+                "commonmark",
+                "gfm",
+                "markdown",
+                "markdown to html",
+                "texy",
+                "typography"
+            ],
+            "support": {
+                "issues": "https://github.com/dg/texy-markdown/issues",
+                "source": "https://github.com/dg/texy-markdown/tree/v1.0.0"
+            },
+            "time": "2026-11-15T18:35:21+00:00"
+        },
+        {
+            "name": "texy/texy",
+            "version": "v4.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/dg/texy.git",
+                "reference": "f7e55572260da2896b4b5d3a7a60a765719bd9b7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/dg/texy/zipball/f7e55572260da2896b4b5d3a7a60a765719bd9b7",
+                "reference": "f7e55572260da2896b4b5d3a7a60a765719bd9b7",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "php": "8.4 - 8.6"
+            },
+            "conflict": {
+                "latte/latte": ">=3.0.0 <3.1.7"
+            },
+            "replace": {
+                "dg/texy": "*"
+            },
+            "require-dev": {
+                "jetbrains/phpstorm-attributes": "^1.2",
+                "latte/latte": "^3.1.7",
+                "nette/phpstan-rules": "^1.0",
+                "nette/tester": "^2.5",
+                "phpstan/extension-installer": "^1.4@stable",
+                "phpstan/phpstan": "^2.3@stable",
+                "tracy/tracy": "^2.9"
+            },
+            "suggest": {
+                "ext-intl": "to generate the IDs of headings (Config::$headingIds)"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "4.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Texy\\": "src"
+                },
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause",
+                "GPL-2.0-only",
+                "GPL-3.0-only"
+            ],
+            "authors": [
+                {
+                    "name": "David Grudl",
+                    "homepage": "https://davidgrudl.com"
+                }
+            ],
+            "description": "📜 Texy: a text-to-HTML engine with its own easy-to-read markup, which you can change or extend, and real typography with proper quotes, dashes and non-breaking spaces. Always valid, sanitized HTML.",
+            "homepage": "https://texy.deegee.dev",
+            "keywords": [
+                "lightweight markup",
+                "markdown",
+                "markup",
+                "markup language",
+                "text to html",
+                "texy",
+                "typography",
+                "wiki"
+            ],
+            "support": {
+                "source": "https://github.com/dg/texy/tree/v4.0.1"
+            },
+            "time": "2026-11-21T23:48:39+00:00"
+        },
+        {
+            "name": "texyla/texyla",
+            "version": "v1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/krteczek/Texyla.git",
+                "reference": "b5e6f7aa159deea31439cd7575b611b39e05a040"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/krteczek/Texyla/zipball/b5e6f7aa159deea31439cd7575b611b39e05a040",
+                "reference": "b5e6f7aa159deea31439cd7575b611b39e05a040",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4",
+                "texy/texy": "^4.0"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "Texyla/PHP/functions.php"
+                ],
+                "psr-4": {
+                    "Texyla\\": "Texyla/PHP/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Universal Texy! editor and preview library.",
+            "support": {
+                "issues": "https://github.com/krteczek/Texyla/issues",
+                "source": "https://github.com/krteczek/Texyla/tree/v1.0.1"
+            },
+            "time": "2026-12-06T18:31:38+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": ">=8.4"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.9.0"
+}

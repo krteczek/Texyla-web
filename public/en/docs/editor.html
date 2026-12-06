@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editor, toolbar and preview — Texyla</title>
+    <meta name="description" content="JavaScript, buttons, dialogs, themes and preview.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html">Public API</a></li><li><a href="/en/docs/configuration.html">Configuration</a></li><li><a href="/en/docs/editor.html" class="is-active">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html">Lifecycle</a></li><li><a href="/en/docs/security.html">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/editor.html">Česky</a></p><h1>Editor, toolbar and preview</h1>
+
+<p>The JavaScript part of Texyla. Layers: <code>index</code> (public API) →
+<code>library</code> (instance registry) → <code>instance</code> (a single
+instance) → <code>toolbar</code>, <code>actions</code>,
+<code>selection</code>, <code>preview</code>, <code>theme</code>.</p>
+
+<h2>Initialization</h2>
+
+<pre
+class="language-html"><code>&lt;script src="assets/texyla.js"&gt;&lt;/script&gt;</code></pre>
+
+<p><code>assets</code> is the public URL path where the application publishes
+<code>texyla.js</code> and <code>themes/</code>; in this repository the build
+generates it into <code>public/assets/</code>.</p>
+
+<p>After loading, the script initializes all
+<code>&lt;textarea data-texyla-config="…"&gt;</code> elements on the page by
+itself. Dynamically added editors must be initialized manually:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(document.querySelector('#novy-editor'));</code></pre>
+
+<p><code>init()</code> is synchronous and returns the existing instance for the
+same textarea.</p>
+
+<h2>Textarea attributes</h2>
+
+<table>
+	<thead>
+		<tr>
+			<th>Attribute</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>data-texyla</code></td>
+
+			<td>Marker for the theme CSS. PHP sends it; the instance adds it if
+			missing.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-texyla-config</code></td>
+
+			<td>JSON configuration of Texy (output of <code>Config::toJson()</code>).</td>
+		</tr>
+
+		<tr>
+			<td><code>data-endpoint</code></td>
+
+			<td>URL of the AJAX endpoint for the preview. Without it the preview does
+			not work.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-theme</code></td>
+
+			<td>Theme name (<code>default</code>, <code>classic</code>, …).</td>
+		</tr>
+
+		<tr>
+			<td><code>data-assets-base</code></td>
+
+			<td>Public URL path to the assets (<code>themes/</code>, icons). Default
+			<code>texyla</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>data-assets-version</code></td>
+
+			<td>Optional asset version (<code>?v=…</code>) to avoid a stale cache.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>The attributes are prepared by
+<code>Texyla\Editor::getAttributes()</code>.</p>
+
+<h2>Toolbar</h2>
+
+<p>The toolbar is assembled <strong>dynamically</strong>:
+<code>button-map.json</code> defines the buttons and their binding to syntaxes
+(<code>syntax</code> = all of them must be enabled, <code>syntaxAny</code> = one
+is enough), and <code>getAvailableButtons()</code> filters them according to
+<code>allowedSyntax</code> from the configuration.</p>
+
+<p>The order is determined by the groups in <code>button-map.json</code>; a
+separator is inserted between groups. The list buttons are grouped into the
+<strong>Lists</strong> menu: bullet list, ordered list, Roman numerals,
+alphabetic, and definition list.</p>
+
+<p>Button types:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Type</th>
+
+			<th>State</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>wrap</code></td>
+
+			<td>Wraps the selection with a prefix and a suffix.</td>
+		</tr>
+
+		<tr>
+			<td><code>insert</code></td>
+
+			<td>Inserts text at the cursor.</td>
+		</tr>
+
+		<tr>
+			<td><code>dialog</code></td>
+
+			<td>Opens a dialog with fields and inserts the assembled syntax.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3>Dialogs</h3>
+
+<p>A dialog is a shared mechanism. The fields are defined in
+<code>button-map.json</code> under <code>dialog.fields</code>, and the resulting
+syntax is assembled by <code>insert.template</code>:</p>
+
+<pre
+class="language-json"><code>{
+  "id": "link",
+  "insert": { "template": "\"{text}\":{url}" },
+  "dialog": {
+    "id": "link",
+    "fields": [
+      { "name": "text", "type": "text", "required": true },
+      { "name": "url",  "type": "url",  "required": true }
+    ]
+  }
+}</code></pre>
+
+<p>Field types: <code>text</code>, <code>url</code>, <code>number</code> (with
+<code>min</code>/<code>max</code>), <code>textarea</code>, <code>select</code>
+(with <code>options</code>), and <code>checkbox</code>.</p>
+
+<p>Labels are taken from the translations by convention — there is no need to
+write them into the map:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>What</th>
+
+			<th>Key</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td>dialog title</td>
+
+			<td><code>dialog.&lt;id&gt;.title</code></td>
+		</tr>
+
+		<tr>
+			<td>field label</td>
+
+			<td><code>dialog.&lt;field name&gt;</code></td>
+		</tr>
+
+		<tr>
+			<td>buttons</td>
+
+			<td><code>dialog.submit</code>, <code>dialog.cancel</code></td>
+		</tr>
+
+		<tr>
+			<td>validation message</td>
+
+			<td><code>dialog.required</code></td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Behaviour:</p>
+
+<ul>
+	<li>Enter submits, Escape and a click outside the dialog cancel,</li>
+
+	<li>required fields are validated before insertion and marked with
+	<code>aria-invalid</code>,</li>
+
+	<li>after closing, focus returns to where the dialog was invoked from,</li>
+
+	<li><code>destroy()</code> closes an open dialog,</li>
+
+	<li>the <code>text</code> text field is pre-filled with the current selection;
+	if the dialog has one, the insertion replaces the selection, otherwise the text
+	is inserted at the cursor.</li>
+</ul>
+
+<p>The table and the image are not assembled from a template but in code
+(<code>dialog-forms.ts</code>) — the table needs to generate a grid according
+to the number of rows and columns, and the image must close the square bracket
+with its alignment (<code>[* url .(popis) &lt;]</code>). Styled text is also
+assembled in code: Texy writes the style into curly braces
+(<code>.{color:red}</code>) and a template would mistake them for the
+placeholder.</p>
+
+<p>Ready-made dialogs: acronym, link, heading both surrounded and underlined,
+table, code block, image, and styled text. The only dialog that is prepared but
+disabled is <code>block-html</code> — <code>block/html</code> is not in the
+server ceiling (<code>texyla-security.json</code>), so the endpoint would not
+render it.</p>
+
+<h3>Icon, glyph, or text</h3>
+
+<p>In <code>button-map.json</code>, every button has three optional layers:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Field</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>glyph</code></td>
+
+			<td>Default glyph (e.g. <code>B</code>, <code>▦</code>, <code>→</code>) –
+			independent of the theme. <code>null</code> = none.</td>
+		</tr>
+
+		<tr>
+			<td><code>icon</code></td>
+
+			<td>File name in <code>themes/&lt;theme&gt;/icons/</code> – optional.</td>
+		</tr>
+
+		<tr>
+			<td><code>labelKey</code></td>
+
+			<td>Text label from the translations – used when there is neither a glyph nor
+			an icon.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>The instance renders <strong>both the icon and the glyph</strong> and leaves
+the decision to CSS:</p>
+
+<pre
+class="language-css"><code>/* default: glyphs */       .texyla-toolbar__icon { display: none; }
+/* classic: icons */        .texyla-theme-classic .texyla-toolbar__icon  { display: block; }
+                            .texyla-theme-classic .texyla-toolbar__glyph { display: none; }</code></pre>
+
+<p>When a button has no icon (or the icon fails to load), it gets the
+<code>data-no-icon</code> attribute and its glyph is displayed. A theme
+therefore does not need a complete icon set and is still usable.</p>
+
+<p>The accessible name is carried by the <code>aria-label</code> from
+<code>titleKey</code>; both the glyph and the icon are decoration
+(<code>aria-hidden</code>, and an empty <code>alt</code>, respectively).</p>
+
+<h3>Menu in the toolbar</h3>
+
+<p>Buttons that have <code>menu</code> filled in <code>button-map.json</code>
+are not spread out flat — they are grouped into a drop-down menu. The trigger
+carries the glyph of the first available item and an arrow.</p>
+
+<p>Behaviour: a click opens the panel, Escape or a click outside closes it, and
+at most one menu is open at a time. After <code>destroy()</code>, open menus are
+closed. The panel has <code>role="menu"</code>, the items have
+<code>role="menuitem"</code>, and the trigger has <code>aria-haspopup</code> /
+<code>aria-expanded</code>.</p>
+
+<h3>Errors and about</h3>
+
+<p>On the right side of the toolbar there are two status buttons:</p>
+
+<ul>
+	<li><strong>errors</strong> (⚠ with a count) — shown only when the instance
+	has any errors or warnings; clicking opens a list with severity, code,
+	and text,</li>
+
+	<li><strong>about</strong> (the Texyla logo) — version, links to the
+	documentation and to <code>texyla.krteczek.cz</code>.</li>
+</ul>
+
+<p>Both use the same dialog mechanism as the actions, so they close the same way
+(Escape, a click outside, the button).</p>
+
+<h2>Preview</h2>
+
+<p>The preview is below the textarea and is toggled with the
+<code>.texyla-preview-btn</code> button.</p>
+
+<ul>
+	<li>The button switches between editor ↔ preview; in preview mode both the
+	textarea and the toolbar are hidden.</li>
+
+	<li>A request is sent on every switch to the preview, not while typing. The
+	preview therefore does not refresh itself — a refresh is always
+	requested.</li>
+
+	<li>While loading, the button is locked and the panel shows
+	“Loading…”.</li>
+
+	<li>Empty HTML is displayed as “No content”.</li>
+
+	<li>Below the rendered HTML there is a collapsible “Source HTML”
+	(<code>.texyla-preview-source</code>), so you can see exactly what the endpoint
+	returned.</li>
+
+	<li>An error (HTTP, invalid JSON, invalid contract, <code>success: false</code>)
+	is displayed in the panel as <code>.texyla-error</code>; <strong>the textarea
+	content remains untouched</strong>.</li>
+
+	<li>A stale response is discarded, and after <code>destroy()</code> the preview
+	does not touch the DOM.</li>
+</ul>
+
+<p>A programmatic content change does not refresh the preview:</p>
+
+<pre
+class="language-javascript"><code>editor.setValue('New content');
+editor.refreshPreview();   // explicit request for a new preview</code></pre>
+
+<p><code>refreshPreview()</code> only creates a preview and renders it into the
+panel; it does not switch the mode.</p>
+
+<p>Communication with the server (<code>endpoint-client</code>) is separate from
+rendering (<code>preview</code>), so both can be tested independently.</p>
+
+<h2>Classes and themes</h2>
+
+<p>The instance creates this structure:</p>
+
+<pre
+class="language-html"><code>&lt;div class="texyla-wrap texyla-theme-classic"&gt;
+    &lt;div class="texyla-toolbar" role="toolbar"&gt;
+        &lt;button class="texyla-toolbar__btn" data-button-id="bold" aria-label="Bold"&gt;
+            &lt;img class="texyla-toolbar__icon" alt=""&gt;
+            &lt;span class="texyla-toolbar__glyph" aria-hidden="true"&gt;B&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;span class="texyla-toolbar__separator" aria-hidden="true"&gt;&lt;/span&gt;
+        &lt;button class="texyla-toolbar__btn texyla-toolbar__btn--text"&gt;…&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;textarea data-texyla="1" …&gt;&lt;/textarea&gt;
+    &lt;button class="texyla-preview-btn"&gt;Preview&lt;/button&gt;
+    &lt;div class="texyla-preview" hidden&gt;
+        &lt;div class="texyla-preview-rendered"&gt;…&lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+
+<p>The theme is applied in two ways:</p>
+
+<ol>
+	<li>with the <code>texyla-theme-&lt;name&gt;</code> class on the wrapper,</li>
+
+	<li>by loading <code>CSS</code> from
+	<code>&lt;assets-base&gt;/themes/&lt;name&gt;/theme.css</code> (once per page;
+	if the same file is already in the HTML statically, nothing is inserted).</li>
+</ol>
+
+<p>Icons are loaded from
+<code>&lt;assets-base&gt;/themes/&lt;name&gt;/icons/</code>.</p>
+
+<h3>Themes in the package</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Theme</th>
+
+			<th>Buttons</th>
+
+			<th>Note</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>default</code></td>
+
+			<td>glyphs</td>
+
+			<td>no assets, default</td>
+		</tr>
+
+		<tr>
+			<td><code>classic</code></td>
+
+			<td>PNG icons</td>
+
+			<td>the look of the original Texyla by Jan Marek; the glyph serves as a
+			fallback</td>
+		</tr>
+
+		<tr>
+			<td><code>modern</code></td>
+
+			<td>glyphs</td>
+
+			<td>no assets, light and dark mode (<code>prefers-color-scheme</code>)</td>
+		</tr>
+
+		<tr>
+			<td><code>classic1</code></td>
+
+			<td>—</td>
+
+			<td>backup copy, does not change</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>A theme only affects appearance, never functionality. A new theme:</p>
+
+<ol>
+	<li>create <code>Texyla/themes/moje/theme.css</code>,</li>
+
+	<li>set <code>data-theme="moje"</code>.</li>
+</ol>
+
+<p>A theme can use custom icons (and hide the glyphs), or have no assets at all
+and let the glyphs draw — the two CSS rules described above are enough.</p>
+
+<h2>Errors and warnings</h2>
+
+<p>The instance collects errors and warnings (<code>getErrors()</code>). The
+source (<code>source</code>) distinguishes <code>config</code>,
+<code>endpoint</code>, <code>texy</code>, <code>instance</code>, and
+<code>external</code>. Messages from PHP are reflected in the list at
+initialization (configuration warnings) and after every preview request.</p>
+
+<p>The error from bulk initialization (<code>initAll()</code>) is in
+<code>getGlobalErrors()</code> and carries the textarea it concerns in the
+<code>element</code> field, so it is traceable which one failed.
+<code>clearGlobalErrors()</code> removes them from the API; it is useful when
+editors are created and destroyed dynamically, so errors do not keep references
+to old textareas.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

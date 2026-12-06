@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Endpoint — Texyla</title>
+    <meta name="description" content="The HTTP preview endpoint and the TEXYLA_ENTRY constant.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html">Public API</a></li><li><a href="/en/docs/configuration.html">Configuration</a></li><li><a href="/en/docs/editor.html">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html" class="is-active">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html">Lifecycle</a></li><li><a href="/en/docs/security.html">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/endpoint.html">Česky</a></p><h1>Endpoint</h1>
+
+<h2><code>Texyla\Endpoint</code></h2>
+
+<p>HTTP endpoint for the AJAX preview.</p>
+
+<h3><code>__construct(?RequestBodyReader $input, ?ResponseEmitter $output, ?array $serverConfig)</code></h3>
+
+<p>The third parameter is the <strong>server ceiling</strong>, in the same shape
+as the instance configuration:</p>
+
+<ul>
+	<li><code>null</code> (default) — the ceiling from
+	<code>texyla-security.json</code> is used (looked up in the directory from
+	<code>TEXYLA_CONFIG_DIR</code>, otherwise in the package),</li>
+
+	<li><code>[]</code> — no ceiling; exactly what the client sends applies,</li>
+
+	<li>an array — a custom ceiling for this endpoint.</li>
+</ul>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();                        // ceiling from texyla-security.json
+(new Texyla\Endpoint(serverConfig: []))-&gt;handle();        // no ceiling
+(new Texyla\Endpoint(serverConfig: $jinyStrop))-&gt;handle(); // custom ceiling</code></pre>
+
+<p>The ceiling can only narrow the configuration; anything it restricts is
+reported as a warning. For details see <a href="security.html">Security</a>.</p>
+
+<h3><code>handle(): void</code></h3>
+
+<p>Reads the input, processes the text through Texy, and returns JSON.</p>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();</code></pre>
+
+<p><strong>Behaviour:</strong></p>
+
+<ul>
+	<li>Reads JSON from <code>php://input</code> (max
+	<code>TEXYLA_MAX_REQUEST_SIZE</code> bytes).</li>
+
+	<li>Validates the basic request.</li>
+
+	<li>Checks <code>TEXYLA_MAX_INPUT_LENGTH</code>.</li>
+
+	<li>Intersects the configuration with the server ceiling
+	(<code>Config::constrain()</code>).</li>
+
+	<li>Applies the configuration (<code>Config::apply()</code>).</li>
+
+	<li>Renders the text through Texy 4.</li>
+
+	<li>Returns a JSON response (see <code>json-contract.md</code>).</li>
+</ul>
+
+<h3><code>render(string $text, array $texyConfig): string</code></h3>
+
+<p>A public method for server-side rendering with the same configuration that
+the preview uses. <strong>It guarantees consistency between the preview and the
+actual rendering.</strong></p>
+
+<pre
+class="language-php"><code>$html = (new Texyla\Endpoint())-&gt;render($text, $texyConfig);</code></pre>
+
+<p><strong>Note:</strong> Empty text returns empty HTML without
+running Texy.</p>
+
+<h2>The <code>TEXYLA_ENTRY</code> security constant</h2>
+
+<p>The PHP files in the <code>Texyla/PHP/</code> package (except
+<code>functions.php</code>) check whether the <code>TEXYLA_ENTRY</code> constant
+is defined. Without it they terminate with HTTP 403.</p>
+
+<p><strong>The host application must define <code>TEXYLA_ENTRY</code> in its
+entry script</strong> before using Texyla:</p>
+
+<pre
+class="language-php"><code>define('TEXYLA_ENTRY', true);
+require __DIR__ . '/vendor/autoload.php';</code></pre>
+
+<p>This prevents direct HTTP access to the package's PHP files.</p>
+
+<p><strong>It does not replace correct placement, though.</strong> The library
+(<code>Texyla/PHP/</code>) does not belong in the document root; only the
+endpoint and static assets are public. The document root should point to
+<code>public/</code> (or another directory that contains only public files).</p>
+
+<h2>Placement</h2>
+
+<p>The endpoint is part of the host application. It can live anywhere the
+application exposes it — in this repository it is
+<code>public/endpoint.php</code>. The library is loaded from
+<code>vendor/autoload.php</code> outside the document root.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

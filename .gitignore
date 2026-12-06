@@ -1,0 +1,4 @@
+/vendor/
+/.env
+/.env.*
+/public/assets/texyla/

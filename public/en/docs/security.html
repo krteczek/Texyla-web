@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Security configuration — Texyla</title>
+    <meta name="description" content="Limits, the server ceiling and safe mode.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/en/docs/">Overview</a><ul><li><a href="/en/docs/api.html">Public API</a></li><li><a href="/en/docs/configuration.html">Configuration</a></li><li><a href="/en/docs/editor.html">Editor and toolbar</a></li><li><a href="/en/docs/endpoint.html">Endpoint</a></li><li><a href="/en/docs/json-contract.html">JSON contract</a></li><li><a href="/en/docs/lifecycle.html">Lifecycle</a></li><li><a href="/en/docs/security.html" class="is-active">Security</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/dokumentace/security.html">Česky</a></p><h1>Security configuration</h1>
+
+<p>The Endpoint uses the following constants (they must be defined
+before use):</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Constant</th>
+
+			<th>Type</th>
+
+			<th>Meaning</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>TEXYLA_MAX_REQUEST_SIZE</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Maximum size of the entire HTTP body in bytes.</td>
+		</tr>
+
+		<tr>
+			<td><code>TEXYLA_MAX_INPUT_LENGTH</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Maximum text length in characters.</td>
+		</tr>
+
+		<tr>
+			<td><code>TEXYLA_LOG_ERRORS</code></td>
+
+			<td><code>bool</code></td>
+
+			<td>Whether to log errors via <code>error_log()</code>.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Note:</strong> If <code>TEXYLA_MAX_REQUEST_SIZE</code> or
+<code>TEXYLA_MAX_INPUT_LENGTH</code> is not defined, the Endpoint returns HTTP
+500 (and logs an error if <code>TEXYLA_LOG_ERRORS</code> is available).</p>
+
+<h2>Server ceiling (optional)</h2>
+
+<p>The client sends the instance configuration because the endpoint does not
+know the host application's context. However, the server must be able to
+determine what is permissible on it. This is what the <strong>server
+ceiling</strong> is for: an array with the same shape as the instance
+configuration.</p>
+
+<p>The ceiling is looked up in the following order:</p>
+
+<ol>
+	<li><code>$configDir/texyla-security.json</code> – the directory passed to
+	the Endpoint constructor,</li>
+
+	<li><code>TEXYLA_CONFIG_DIR/texyla-security.json</code> – a constant defined
+	by the host application,</li>
+
+	<li><code>Texyla/config/texyla-security.json</code> – the file shipped with
+	the library.</li>
+</ol>
+
+<p>The file in the application directory is used only if it exists. If it does
+not exist, the shipped file is used. If it exists and is broken (invalid JSON or
+invalid structure), the Endpoint returns HTTP 500 – the security policy must
+never silently change to another one.</p>
+
+<p>The application defines the path to the configuration directory in its entry
+script:</p>
+
+<pre
+class="language-php"><code>define('TEXYLA_CONFIG_DIR', __DIR__ . '/config');
+// Texyla then looks for {TEXYLA_CONFIG_DIR}/texyla-security.json</code></pre>
+
+<pre
+class="language-json"><code>{
+    "serverConfig": {
+        "allowedSyntax": [
+            "phrase/strong",
+            "phrase/em",
+            "heading/surrounded",
+            "heading/underlined"
+        ]
+    }
+}</code></pre>
+
+<p>The file shipped with Texyla contains a reasonable default ceiling: common
+formatting, links, lists, tables, images, and code blocks are allowed; raw HTML
+(<code>html/tag</code>, <code>block/html</code>) and <code>script</code>
+are not.</p>
+
+<p>Rules:</p>
+
+<ul>
+	<li>the ceiling can only <strong>narrow</strong>, never widen (intersection, not
+	merge),</li>
+
+	<li>what the ceiling does not mention remains up to the client,</li>
+
+	<li>a key the client did not send at all is not filled in by the ceiling,</li>
+
+	<li>for <code>config</code>, the server value overrides the client value,</li>
+
+	<li>every restriction is reported with a warning
+	(<code>SERVER_RESTRICTED_SYNTAX</code>,
+	<code>SERVER_RESTRICTED_HTML_POLICY</code>,
+	<code>SERVER_FORCED_CONFIG</code>),</li>
+
+	<li>an invalid ceiling is a deployment error:
+	<code>InvalidArgumentException</code> → HTTP 500.</li>
+</ul>
+
+<p>The constructor takes precedence over the file:
+<code>new Texyla\Endpoint()</code> uses the file,
+<code>new Texyla\Endpoint(serverConfig: [...])</code> overrides it, and
+<code>serverConfig: []</code> disables the ceiling entirely:</p>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();                        // ceiling from texyla-security.json
+(new Texyla\Endpoint(serverConfig: []))-&gt;handle();        // no ceiling
+(new Texyla\Endpoint(serverConfig: $jinyStrop))-&gt;handle(); // custom ceiling</code></pre>
+
+<p>Without <code>serverConfig</code> in the file (or with <code>null</code>),
+the server imposes no restrictions. This way, Texyla does not make decisions on
+behalf of the host application.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

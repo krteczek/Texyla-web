@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Endpoint — Texyla</title>
+    <meta name="description" content="HTTP endpoint pro náhled a bezpečnostní konstanta TEXYLA_ENTRY.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html" class="is-active">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/endpoint.html">English</a></p><h1>Endpoint</h1>
+
+<h2><code>Texyla\Endpoint</code></h2>
+
+<p>HTTP endpoint pro AJAX náhled.</p>
+
+<h3><code>__construct(?RequestBodyReader $input, ?ResponseEmitter $output, ?array $serverConfig)</code></h3>
+
+<p>Třetí parametr je <strong>serverový strop</strong> ve stejném tvaru, jako
+má konfigurace instance:</p>
+
+<ul>
+	<li><code>null</code> (výchozí) — použije se strop z
+	<code>texyla-security.json</code> (hledá se v adresáři z
+	<code>TEXYLA_CONFIG_DIR</code>, jinak v balíčku),</li>
+
+	<li><code>[]</code> — žádný strop, platí přesně to, co pošle
+	klient,</li>
+
+	<li>pole — vlastní strop pro tento endpoint.</li>
+</ul>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();                        // strop z texyla-security.json
+(new Texyla\Endpoint(serverConfig: []))-&gt;handle();        // bez stropu
+(new Texyla\Endpoint(serverConfig: $jinyStrop))-&gt;handle(); // vlastní strop</code></pre>
+
+<p>Strop může konfiguraci jen zúžit; co omezí, ohlásí jako varování.
+Podrobnosti viz <a href="security.html">Bezpečnost</a>.</p>
+
+<h3><code>handle(): void</code></h3>
+
+<p>Přečte vstup, zpracuje text přes Texy, vrátí JSON.</p>
+
+<pre
+class="language-php"><code>(new Texyla\Endpoint())-&gt;handle();</code></pre>
+
+<p><strong>Chování:</strong></p>
+
+<ul>
+	<li>Přečte JSON z <code>php://input</code> (max
+	<code>TEXYLA_MAX_REQUEST_SIZE</code> bajtů).</li>
+
+	<li>Zvaliduje základní požadavek.</li>
+
+	<li>Zkontroluje <code>TEXYLA_MAX_INPUT_LENGTH</code>.</li>
+
+	<li>Protne konfiguraci se serverovým stropem
+	(<code>Config::constrain()</code>).</li>
+
+	<li>Aplikuje konfiguraci (<code>Config::apply()</code>).</li>
+
+	<li>Vyrenderuje text přes Texy 4.</li>
+
+	<li>Vrátí JSON odpověď (viz <code>json-contract.md</code>).</li>
+</ul>
+
+<h3><code>render(string $text, array $texyConfig): string</code></h3>
+
+<p>Veřejná metoda pro server-side render se stejnou konfigurací, jakou
+používá náhled. <strong>Garantuje shodu mezi náhledem a skutečným
+renderováním.</strong></p>
+
+<pre
+class="language-php"><code>$html = (new Texyla\Endpoint())-&gt;render($text, $texyConfig);</code></pre>
+
+<p><strong>Pozn.:</strong> Prázdný text vrací prázdné HTML bez
+spuštění Texy.</p>
+
+<h2>Bezpečnostní konstanta <code>TEXYLA_ENTRY</code></h2>
+
+<p>PHP soubory v balíčku <code>Texyla/PHP/</code> (kromě
+<code>functions.php</code>) kontrolují, zda je definována konstanta
+<code>TEXYLA_ENTRY</code>. Bez ní skončí s HTTP 403.</p>
+
+<p><strong>Hostitelská aplikace musí definovat <code>TEXYLA_ENTRY</code> ve
+svém vstupním skriptu</strong> před použitím Texyly:</p>
+
+<pre
+class="language-php"><code>define('TEXYLA_ENTRY', true);
+require __DIR__ . '/vendor/autoload.php';</code></pre>
+
+<p>To zabraňuje přímému HTTP přístupu k PHP souborům balíčku.</p>
+
+<p><strong>Nenahrazuje však správné umístění.</strong> Knihovna
+(<code>Texyla/PHP/</code>) do webrootu nepatří; veřejný je pouze endpoint a
+statické assety. Document root by měl mířit na <code>public/</code> (nebo
+jiný adresář, který obsahuje jen veřejné soubory).</p>
+
+<h2>Umístění</h2>
+
+<p>Endpoint je součástí hostitelské aplikace. Může ležet kdekoli, kde ho
+aplikace zpřístupní – v tomto repu je to
+<code>public/endpoint.php</code>. Knihovna se načítá z
+<code>vendor/autoload.php</code> mimo webroot.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

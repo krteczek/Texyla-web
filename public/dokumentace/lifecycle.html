@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Texyla – specifikace životního cyklu editoru — Texyla</title>
+    <meta name="description" content="Inicializace, ukončení a izolace instancí.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html" class="is-active">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/lifecycle.html">English</a></p><h1>Texyla – specifikace životního cyklu editoru</h1>
+
+<p><strong>Verze:</strong> 1.0<br>
+<strong>Projekt:</strong> Texyla<br>
+<strong>Stav:</strong> Schválená pravidla životního cyklu; otevřené
+zůstávají pouze výslovně uvedené implementační kontrakty.</p>
+
+<hr>
+
+<h2>1. Účel</h2>
+
+<p>Tento dokument definuje životní cyklus jedné instance editoru Texyla.</p>
+
+<p>Stanovuje:</p>
+
+<ul>
+	<li>jak instance vzniká,</li>
+
+	<li>jak probíhá její inicializace,</li>
+
+	<li>kdy je připravena k použití,</li>
+
+	<li>jak funguje během používání,</li>
+
+	<li>jak se ukončuje,</li>
+
+	<li>jak se uvolňují její prostředky,</li>
+
+	<li>za jakých podmínek ji lze znovu inicializovat.</li>
+</ul>
+
+<p>Životní cyklus musí podporovat více nezávislých editorů na jedné
+stránce.</p>
+
+<h2>2. Základní pravidla</h2>
+
+<ol>
+	<li>Každá textarea může mít nejvýše jednu aktivní instanci Texyly.</li>
+
+	<li>Každá instance má vlastní stav a konfiguraci.</li>
+
+	<li>Instance nesmí ovlivňovat jiné instance.</li>
+
+	<li>Inicializace nesmí vytvářet duplicitní DOM prvky ani posluchače
+	událostí.</li>
+
+	<li>Ukončení musí uvolnit prostředky vytvořené danou instancí.</li>
+
+	<li>Po ukončení musí být možné stejnou textarea znovu inicializovat.</li>
+
+	<li>Chyba jedné instance nesmí automaticky ukončit ostatní instance.</li>
+
+	<li>Interní stav životního cyklu není součástí veřejného API.</li>
+</ol>
+
+<h2>3. Interní stavy instance</h2>
+
+<p>Instance používá následující interní stavy:</p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Stav</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>created</code></td>
+
+			<td>Instance byla vytvořena, inicializace ještě nezačala.</td>
+		</tr>
+
+		<tr>
+			<td><code>initializing</code></td>
+
+			<td>Probíhá kontrola vstupů, konfigurace a příprava editoru.</td>
+		</tr>
+
+		<tr>
+			<td><code>ready</code></td>
+
+			<td>Editor je kompletně připravený k použití.</td>
+		</tr>
+
+		<tr>
+			<td><code>destroying</code></td>
+
+			<td>Probíhá ukončování instance a uvolňování prostředků.</td>
+		</tr>
+
+		<tr>
+			<td><code>destroyed</code></td>
+
+			<td>Instance byla ukončena.</td>
+		</tr>
+
+		<tr>
+			<td><code>failed</code></td>
+
+			<td>Inicializace skončila chybou.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p>Stavy jsou interní. Okolní aplikace je nebude přímo měnit ani používat
+jako součást veřejného API.</p>
+
+<h2>4. Inicializace</h2>
+
+<p>Veřejná metoda:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(textarea, options);</code></pre>
+
+<h3>4.1 Synchronní inicializace</h3>
+
+<p><code>Texyla.init()</code> je synchronní.</p>
+
+<ul>
+	<li>Vrátí objekt instance až po dokončení inicializace.</li>
+
+	<li>Po návratu musí být editor připravený k použití.</li>
+
+	<li>Inicializace nevrací <code>Promise</code> a nevyžaduje
+	<code>async/await</code>.</li>
+
+	<li>Všechny JavaScriptové části potřebné pro inicializaci musí být
+	načteny před zavoláním metody.</li>
+
+	<li>Konfigurace a potřebné údaje musí být dostupné synchronně.</li>
+</ul>
+
+<p>Asynchronní zůstávají operace, které přirozeně vyžadují komunikaci
+se serverem, například vytváření náhledu.</p>
+
+<h3>4.2 Kontrola a příprava</h3>
+
+<p>Inicializace zahrnuje zejména:</p>
+
+<ol>
+	<li>ověření vstupního elementu,</li>
+
+	<li>kontrolu, zda již nad textarea existuje instance,</li>
+
+	<li>načtení a kontrolu konfigurace,</li>
+
+	<li>získání povolených syntaxí,</li>
+
+	<li>přípravu interního stavu instance,</li>
+
+	<li>vytvoření DOM struktury editoru,</li>
+
+	<li>sestavení toolbaru podle povolené syntaxe,</li>
+
+	<li>přípravu dialogů a náhledu,</li>
+
+	<li>aplikaci zvoleného tématu,</li>
+
+	<li>registraci interních posluchačů potřebných pro funkčnost editoru.</li>
+</ol>
+
+<p>Po úspěšném dokončení všech povinných kroků přejde instance do
+stavu <code>ready</code>.</p>
+
+<h3>4.3 Opakované zavolání</h3>
+
+<p>Pokud je nad stejnou textareou zavolána metoda <code>init()</code>
+opakovaně, vrátí již existující aktivní instanci.</p>
+
+<p>Nesmí:</p>
+
+<ul>
+	<li>vytvořit druhou instanci,</li>
+
+	<li>přidávat duplicitní DOM prvky,</li>
+
+	<li>registrovat duplicitní posluchače,</li>
+
+	<li>automaticky měnit konfiguraci existující instance.</li>
+</ul>
+
+<p>Opakované zavolání <code>init()</code> není způsob, jak změnit
+konfiguraci již existujícího editoru.</p>
+
+<h3>4.4 Chyba při inicializaci</h3>
+
+<p>Pokud inicializace selže:</p>
+
+<ol>
+	<li>inicializace se zastaví,</li>
+
+	<li>Texyla uklidí všechny prostředky, které během neúspěšné
+	inicializace vytvořila,</li>
+
+	<li>odstraní vytvořené DOM prvky a posluchače,</li>
+
+	<li>zruší zahájené asynchronní operace, pokud je to možné,</li>
+
+	<li>původní textarea a její obsah zůstanou zachovány,</li>
+
+	<li>instance přejde do interního stavu <code>failed</code>,</li>
+
+	<li>metoda <code>init()</code> oznámí chybu vyvoláním výjimky
+	(<code>throw</code>).</li>
+</ol>
+
+<p>Volající může chybu zachytit pomocí <code>try/catch</code>.</p>
+
+<p>Výjimky se používají pro skutečně chybové stavy, nikoli jako běžný
+způsob řízení toku programu.</p>
+
+<h2>5. Inicializace více editorů</h2>
+
+<p>Metoda <code>Texyla.initAll(root, options)</code> inicializuje
+odpovídající editory v zadaném kořeni DOM.</p>
+
+<p>Chyba při inicializaci jedné textarea nesmí zastavit zpracování
+dalších textarea.</p>
+
+<p>Platí:</p>
+
+<ul>
+	<li>chyba se zachytí na úrovni konkrétní instance,</li>
+
+	<li>inicializace dalších textarea pokračuje,</li>
+
+	<li>úspěšně vytvořené instance zůstanou funkční,</li>
+
+	<li>neúspěšná textarea zůstane zachována v původním stavu,</li>
+
+	<li>chyby nesmějí být tiše ignorovány.</li>
+</ul>
+
+<p>Vývojář musí být schopen zjistit, která textarea selhala a proč.</p>
+
+<p><code>initAll()</code> vrací pole vytvořených instancí a chyby ukládá
+do <code>getGlobalErrors()</code>; každá chyba nese v poli
+<code>element</code> textareu, které se týká.</p>
+
+<h2>6. Dynamicky přidávané editory</h2>
+
+<p>Texyla nebude automaticky sledovat změny DOM.</p>
+
+<p>Nebude používat <code>MutationObserver</code> ani jiný mechanismus pro
+automatické vyhledávání a inicializaci nově přidaných textarea.</p>
+
+<p>Pokud okolní aplikace dynamicky přidá novou textarea, musí sama
+explicitně zavolat:</p>
+
+<pre
+class="language-javascript"><code>const editor = Texyla.init(textarea);</code></pre>
+
+<p>Platí tedy:</p>
+
+<ul>
+	<li>žádné automatické sledování DOM,</li>
+
+	<li>žádné automatické inicializování nově přidaných textarea,</li>
+
+	<li>žádná zbytečná režie při sledování stránky,</li>
+
+	<li>plná kontrola nad inicializací zůstává okolní aplikaci.</li>
+</ul>
+
+<h2>7. Změny obsahu a aktualizace náhledu</h2>
+
+<p>Texyla nebude sledovat změny hodnoty textarea prováděné okolní
+aplikací.</p>
+
+<p>Nebude sledovat celý DOM ani instalovat další mechanismy, které by
+automaticky zjišťovaly změny provedené mimo editor.</p>
+
+<p>Platí jednotné pravidlo pro všechny programové změny obsahu:</p>
+
+<ul>
+	<li>změna <code>textarea.value</code> sama o sobě neobnoví náhled,</li>
+
+	<li>volání <code>editor.setValue(text)</code> samo o sobě neobnoví
+	náhled,</li>
+
+	<li>obnovení náhledu musí okolní aplikace vyžádat explicitním zavoláním
+	<code>editor.refreshPreview()</code>.</li>
+</ul>
+
+<p>Příklad změny hodnoty přímo přes textarea:</p>
+
+<pre
+class="language-javascript"><code>textarea.value = 'Nový obsah';
+editor.refreshPreview();</code></pre>
+
+<p>Příklad změny hodnoty přes veřejné API instance:</p>
+
+<pre
+class="language-javascript"><code>editor.setValue('Nový obsah');
+editor.refreshPreview();</code></pre>
+
+<p>Metoda <code>setValue(text)</code> tedy nastaví obsah editoru, ale sama
+nespouští aktualizaci náhledu.</p>
+
+<p>Metoda <code>refreshPreview()</code> je explicitním požadavkem na
+vytvoření nového náhledu.</p>
+
+<p>Běžné psaní uživatele do editoru se řídí standardním mechanismem
+automatické aktualizace náhledu. Toto pravidlo se týká programových změn
+obsahu prováděných okolní aplikací nebo přes veřejné API.</p>
+
+<h2>8. Asynchronní operace</h2>
+
+<p>Náhled a další případné požadavky na server mohou probíhat
+asynchronně.</p>
+
+<p>Musí platit:</p>
+
+<ul>
+	<li>odpověď patří vždy konkrétní instanci a konkrétnímu
+	požadavku,</li>
+
+	<li>zastaralá odpověď nesmí přepsat novější náhled,</li>
+
+	<li>odpověď nesmí po ukončení instance měnit její DOM,</li>
+
+	<li>při ukončení instance se musí podle možností zrušit probíhající
+	požadavky,</li>
+
+	<li>případné chyby se předávají pouze příslušné instanci.</li>
+</ul>
+
+<p>Pro rušení požadavků lze použít například
+<code>AbortController</code>.</p>
+
+<p>Každá instance spravuje své požadavky nezávisle.</p>
+
+<h2>9. Ukončení instance</h2>
+
+<p>Ukončení lze vyvolat:</p>
+
+<pre class="language-javascript"><code>editor.destroy();</code></pre>
+
+<p>nebo:</p>
+
+<pre class="language-javascript"><code>Texyla.destroy(textarea);</code></pre>
+
+<p>Ukončení musí být idempotentní.</p>
+
+<p>První zavolání provede kompletní ukončení instance. Každé další
+zavolání nad již ukončenou instancí bezpečně skončí bez výjimky,
+varování nebo vedlejších účinků.</p>
+
+<p>Při prvním ukončení musí instance:</p>
+
+<ol>
+	<li>přejít do stavu <code>destroying</code>,</li>
+
+	<li>zabránit zahájení dalších interních operací,</li>
+
+	<li>ukončit nebo zrušit probíhající asynchronní operace, pokud je
+	to možné,</li>
+
+	<li>odebrat vlastní posluchače událostí,</li>
+
+	<li>odstranit vlastní DOM prvky,</li>
+
+	<li>obnovit původní stav textarea,</li>
+
+	<li>uvolnit vlastní prostředky,</li>
+
+	<li>odstranit se z evidence aktivních instancí,</li>
+
+	<li>přejít do stavu <code>destroyed</code>.</li>
+</ol>
+
+<p>Ukončení jedné instance nesmí zasáhnout ostatní editory.</p>
+
+<h3>9.1 Obnovení původní textarea</h3>
+
+<p>Po ukončení musí být textarea vrácena do původního stavu.</p>
+
+<p>To znamená:</p>
+
+<ul>
+	<li>odstranit toolbar a všechny prvky vytvořené Texylou,</li>
+
+	<li>odstranit vlastní dialogy a náhled,</li>
+
+	<li>obnovit původní atributy textarea,</li>
+
+	<li>obnovit původní CSS styly a třídy, které Texyla změnila,</li>
+
+	<li>zachovat aktuální textový obsah textarea,</li>
+
+	<li>zachovat původní DOM element a jeho identitu,</li>
+
+	<li>zachovat změny okolní aplikace, které Texyla sama neprovedla.</li>
+</ul>
+
+<p>Texyla nesmí při obnovování původního stavu přepsat změny, které
+mezitím provedla okolní aplikace a které nejsou její vlastní.</p>
+
+<p>Po obnovení musí být možné stejnou textarea znovu inicializovat.</p>
+
+<h2>10. Ukončení více instancí</h2>
+
+<p>Metoda <code>Texyla.destroyAll()</code> se pokusí ukončit všechny aktivní
+instance.</p>
+
+<p>Chyba při ukončení jedné instance nesmí zabránit pokusu o ukončení
+ostatních instancí.</p>
+
+<p>Každá instance se ukončuje nezávisle.</p>
+
+<h2>11. Izolace chyb a asynchronních operací</h2>
+
+<p>Chyba jedné instance nesmí ukončit ani poškodit ostatní instance.</p>
+
+<p>To platí pro:</p>
+
+<ul>
+	<li>inicializaci,</li>
+
+	<li>běžný provoz,</li>
+
+	<li>komunikaci s endpointem,</li>
+
+	<li>aktualizaci náhledu,</li>
+
+	<li>ukončení instance.</li>
+</ul>
+
+<p>Pozdní asynchronní odpověď nesmí změnit DOM ukončené instance ani
+přepsat novější výsledek náhledu.</p>
+
+<h2>12. Stav otevřených bodů</h2>
+
+<ol>
+	<li><code>initAll()</code> vrací pole vytvořených instancí; chyby
+	z hromadné inicializace sbírá <code>getGlobalErrors()</code> a
+	<code>clearGlobalErrors()</code> je vymaže.</li>
+
+	<li>Chyba <code>INIT_FAILED</code> nese v poli <code>element</code> odkaz na
+	konkrétní textareu.</li>
+
+	<li>Opakovaný <code>init()</code> po neúspěšné inicializaci zkouší
+	inicializaci znovu; neúspěšná instance se z evidence odstraní.</li>
+
+	<li><code>destroy()</code> vrátí textareu na původní místo a odstraní jen
+	atribut <code>data-texyla</code>, který sám přidal; třídy ani styly
+	textarey nemění.</li>
+</ol>
+
+<hr>
+
+<p><strong>Cíl:</strong> Životní cyklus musí být předvídatelný,
+bezpečný a nezávislý na konkrétní podobě toolbaru, dialogů nebo
+tématu.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

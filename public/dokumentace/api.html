@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Veřejné API — Texyla</title>
+    <meta name="description" content="Editor, Config a Endpoint – veřejné PHP API knihovny.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html" class="is-active">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/api.html">English</a></p><h1>Veřejné API</h1>
+
+<p>Texyla poskytuje tři třídy a jednu tovární funkci.</p>
+
+<h2><code>Texyla\editor(): Editor</code></h2>
+
+<p>Tovární funkce pro vytvoření instance <code>Editor</code>.</p>
+
+<pre class="language-php"><code>$editor = Texyla\editor();</code></pre>
+
+<h2><code>Texyla\Editor</code></h2>
+
+<p>Připravuje HTML atributy pro <code>&lt;textarea&gt;</code>.</p>
+
+<h3><code>getAttributes(Texy $texy, string $endpoint, string $theme = 'default', string $assetsBaseUrl = 'texyla', ?string $assetsVersion = null): array&lt;string, string&gt;</code></h3>
+
+<p>Vrátí mapu HTML atribut → hodnota. Hodnoty jsou escapované pro HTML
+atributový kontext.</p>
+
+<p><code>$assetsVersion</code> je nepovinná verze assetů: připojí se jako
+<code>?v=…</code> k CSS tématu i k ikonám, aby prohlížeč po úpravě
+tématu nesáhl po staré kopii z cache. V praxi se předává čas změny
+souboru (<code>filemtime</code>).</p>
+
+<p><code>$assetsBaseUrl</code> je <strong>veřejná URL cesta</strong>, na
+které hostitelská aplikace assety servíruje – nikoli cesta na disku. Musí
+odpovídat umístění <code>texyla.js</code>, <code>themes/</code> a
+<code>texyla.png</code> v docrootu (například <code>assets</code>).</p>
+
+<pre
+class="language-php"><code>$attributes = Texyla\editor()-&gt;getAttributes(
+    $texy,                  // instance Texy\Texy
+    'texyla-endpoint.php',  // URL AJAX endpointu
+    'default',              // téma
+    'assets',               // veřejná URL cesta k assetům
+);</code></pre>
+
+<p>Použití v šabloně:</p>
+
+<pre
+class="language-php"><code>&lt;textarea name="content" &lt;?php foreach ($attributes as $attr =&gt; $value): ?&gt;
+    &lt;?= $attr ?&gt;="&lt;?= $value ?&gt;"
+&lt;?php endforeach ?&gt;&gt;&lt;/textarea&gt;</code></pre>
+
+<p><strong>Parametry:</strong></p>
+
+<table>
+	<thead>
+		<tr>
+			<th>Parametr</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>$texy</code></td>
+
+			<td><code>Texy\Texy</code></td>
+
+			<td>Instance Texy, ze které se extrahuje konfigurace</td>
+		</tr>
+
+		<tr>
+			<td><code>$endpoint</code></td>
+
+			<td><code>string</code></td>
+
+			<td>URL AJAX endpointu (musí být veřejně dostupný)</td>
+		</tr>
+
+		<tr>
+			<td><code>$theme</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Název tématu (<code>default</code>, <code>classic</code>, …)</td>
+		</tr>
+
+		<tr>
+			<td><code>$assetsBaseUrl</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Veřejná URL cesta k assetům (<code>themes/</code>,
+			<code>texyla.js</code>, <code>texyla.png</code>)</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Vrací:</strong> <code>array&lt;string, string&gt;</code> –
+atributy <code>data-texyla</code>, <code>data-texyla-config</code>,
+<code>data-endpoint</code>, <code>data-theme</code>,
+<code>data-assets-base</code>.</p>
+
+<h2><code>Texyla\Config</code></h2>
+
+<p>Extrakce a aplikace serializovatelné konfigurace Texy 4.</p>
+
+<h3><code>extract(Texy $texy): array</code></h3>
+
+<p>Extrahuje konfiguraci z Texy instance do serializovatelného pole.</p>
+
+<pre
+class="language-php"><code>$config = Texyla\Config::extract($texy);</code></pre>
+
+<p>Vrací:</p>
+
+<pre
+class="language-php"><code>[
+    'allowedSyntax' =&gt; ['phrase/strong', 'phrase/em', ...],
+    'warnings' =&gt; [
+        [
+            'code' =&gt; 'unknown-syntax',
+            'message' =&gt; 'Syntaxe "blog/mention" je povolena ve vašem nastavení Texy, ale Texyla ji nezná. Z důvodu bezpečnosti byla ignorována.',
+            'syntax' =&gt; 'blog/mention',
+        ],
+    ],
+    'config' =&gt; ['locale' =&gt; 'cs', 'typography' =&gt; true, ...],
+    'htmlPolicy' =&gt; ['allowedTags' =&gt; [...], 'allowedClasses' =&gt; false, ...],
+]</code></pre>
+
+<p><strong>Pozn.:</strong> <code>allowedSyntax</code> obsahuje <strong>jen
+syntaxe z <code>valid-syntax-keys.json</code></strong>. Ostatní povolené
+syntaxe (uživatelské) se přesouvají do <code>warnings</code>.</p>
+
+<h3><code>apply(Texy $texy, array $config): array</code></h3>
+
+<p>Aplikuje konfiguraci na Texy instanci. <strong>Výchozí stav: vše
+zakázáno.</strong> Povolí se jen to, co je v <code>$config</code>.</p>
+
+<pre
+class="language-php"><code>$messages = Texyla\Config::apply($texy, $config);</code></pre>
+
+<p><strong>Vrací strukturu zpráv:</strong></p>
+
+<pre
+class="language-php"><code>[
+    'error' =&gt; [
+        ['code' =&gt; 'INVALID_ALLOWED_SYNTAX', 'message' =&gt; '...'],
+    ],
+    'warning' =&gt; [
+        ['code' =&gt; 'UNKNOWN_SYNTAX', 'message' =&gt; '...'],
+    ],
+]</code></pre>
+
+<p><strong>Neplatné položky se nevyhazují jako výjimka</strong> —
+přesouvají se do <code>error</code> nebo <code>warning</code> a zpracování
+pokračuje. Platné položky se aplikují.</p>
+
+<h3><code>constrain(array $requested, array $server): array</code></h3>
+
+<p>Protne klientskou konfiguraci se serverovým stropem. Strop má stejný tvar
+jako konfigurace instance a může ji jen <strong>zúžit</strong>, nikdy
+rozšířit. Slouží k tomu, aby hostitelská aplikace určila, co je na
+jejím serveru přípustné, aniž by Texyla rozhodovala za ni.</p>
+
+<pre
+class="language-php"><code>$result = Texyla\Config::constrain($texyConfig, $serverConfig);
+
+$effective = $result['config'];
+$messages = $result['messages']; // varování SERVER_*</code></pre>
+
+<p>Co strop omezí, vrací jako varování:
+<code>SERVER_RESTRICTED_SYNTAX</code>,
+<code>SERVER_RESTRICTED_HTML_POLICY</code>, <code>SERVER_FORCED_CONFIG</code>.
+Neplatný strop vyhodí <code>\InvalidArgumentException</code>.</p>
+
+<h3><code>toJson(array $config): string</code></h3>
+
+<p>Serializuje konfiguraci do JSON. HTML citlivé znaky jsou zakódovány
+pomocí <code>JSON_HEX_*</code>. Při vkládání do HTML atributu je přesto
+nutné provést HTML escapování pomocí <code>htmlspecialchars()</code>.</p>
+
+<pre
+class="language-php"><code>$json = Texyla\Config::toJson($config);</code></pre>
+
+<h3><code>loadValidSyntaxKeys(): array</code></h3>
+
+<p>Načte registr platných syntaxí z
+<code>Texyla/config/valid-syntax-keys.json</code>. Vrací
+<code>list&lt;string&gt;</code>. Slouží jako jediný zdroj pravdy pro validaci
+syntaxí.</p>
+
+<h3><code>loadServerConfig(?string $configDir = null): array</code></h3>
+
+<p>Načte serverový strop. Soubor <code>texyla-security.json</code> hledá
+nejdřív v <code>$configDir</code>, pak v adresáři z konstanty
+<code>TEXYLA_CONFIG_DIR</code>, a když tam není, použije dodávaný
+<code>Texyla/config/texyla-security.json</code>. Vrací pole ve tvaru
+konfigurace instance, nebo prázdné pole, když žádný strop není. Neplatný
+soubor vyhodí <code>\RuntimeException</code> (chyba nasazení) – tiše se na
+dodávaný soubor nepřepíná.</p>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

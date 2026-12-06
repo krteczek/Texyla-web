@@ -1,0 +1,30 @@
+### Texyla v kostce
+
+**Tučný text**, *kurzíva*, ***tučná kurzíva***, `inline kód` a "odkaz na Texy":https://texy.deegee.dev.
+
+- odrážka
+- druhá **odrážka**
+  - vnořená
+
+1) první
+2) druhá
+
+| Nástroj | Stav
+|---------|------
+| Lišta   | hotová
+| Náhled  | hotový
+
+> Citace vypadá takhle.
+> "Neznámý autor"
+
+Blok kódu:
+
+/---php
+echo "Ahoj z Texy";
+\---
+
+Obrázek:
+
+[* assets/texyla/texyla.png .(Logo Texyly) *]
+
+Všechno jde naklikat v liště — odkazy, tabulky, obrázky i bloky kódu.

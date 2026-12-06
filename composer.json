@@ -1,0 +1,20 @@
+{
+    "name": "krteczek/texyla-web",
+    "description": "Prezentační web Texyly",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "texy/markdown": "^1.0",
+        "texyla/texyla": "^1.0"
+    },
+    "scripts": {
+        "publish-assets": "@php bin/publish-assets.php",
+        "build-docs": "@php bin/build-docs.php",
+        "post-install-cmd": ["@publish-assets", "@build-docs"],
+        "post-update-cmd": ["@publish-assets", "@build-docs"]
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

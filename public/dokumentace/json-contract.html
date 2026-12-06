@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JSON kontrakt (verze 1) — Texyla</title>
+    <meta name="description" content="Komunikace mezi JavaScriptovou a PHP částí.">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body><main class="doc-page"><div class="container doc-layout"><nav class="doc-nav" aria-label="Dokumentace"><a href="/dokumentace/">Přehled</a><ul><li><a href="/dokumentace/api.html">Veřejné API</a></li><li><a href="/dokumentace/configuration.html">Konfigurace</a></li><li><a href="/dokumentace/editor.html">Editor a toolbar</a></li><li><a href="/dokumentace/endpoint.html">Endpoint</a></li><li><a href="/dokumentace/json-contract.html" class="is-active">JSON kontrakt</a></li><li><a href="/dokumentace/lifecycle.html">Životní cyklus</a></li><li><a href="/dokumentace/security.html">Bezpečnost</a></li></ul></nav><article class="doc"><p class="doc-lang"><a href="/en/docs/json-contract.html">English</a></p><h1>JSON kontrakt (verze 1)</h1>
+
+<p>Komunikace mezi JavaScriptovou částí Texyly a PHP Endpointem probíhá
+přes JSON.</p>
+
+<h2>Požadavek (JS → PHP)</h2>
+
+<pre
+class="language-json"><code>{
+    "version": 1,
+    "text": "Aktuální obsah textarea",
+    "texyConfig": {
+        "allowedSyntax": ["phrase/strong", "phrase/em"],
+        "config": {},
+        "htmlPolicy": {}
+    }
+}</code></pre>
+
+<table>
+	<thead>
+		<tr>
+			<th>Pole</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>version</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Verze kontraktu. Aktuálně <code>1</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>text</code></td>
+
+			<td><code>string</code></td>
+
+			<td>Zdrojový text z textarea. Chybějící nebo prázdný text se považuje za
+			prázdný řetězec. <code>null</code> je chyba.</td>
+		</tr>
+
+		<tr>
+			<td><code>texyConfig</code></td>
+
+			<td><code>object</code></td>
+
+			<td>Konfigurace Texy pro konkrétní editor (viz
+			<code>configuration.md</code>).</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Pozn.:</strong> <code>texyConfig</code> odpovídá konfiguraci
+předané konkrétní instanci editoru prostřednictvím
+<code>data-texyla-config</code> (výstup <code>Config::toJson()</code>). Každý
+editor může mít vlastní konfiguraci.</p>
+
+<p><strong>Pozn.:</strong> <code>warnings</code> nejsou součástí
+requestu — jsou jen výstup <code>Config::extract()</code> pro inicializaci
+editoru.</p>
+
+<p><strong>Chyby:</strong> Chybějící <code>texyConfig</code>, chybný JSON,
+neplatný základní formát požadavku nebo nepodporovaná verze kontraktu
+znamenají HTTP 400. Chybějící <code>text</code> samo o sobě chybou není
+(bere se jako prázdný řetězec). Explicitní <code>text: null</code> je chyba
+(HTTP 400).</p>
+
+<h2>Odpověď (PHP → JS)</h2>
+
+<p>Každá odpověď Endpointu používá společnou strukturu zpráv:</p>
+
+<pre
+class="language-json"><code>{
+    "error": [],
+    "warning": []
+}</code></pre>
+
+<p>V kompletní odpovědi je tato struktura v poli <code>messages</code>.
+Každá zpráva obsahuje kód a text určený pro další zpracování nebo
+zobrazení:</p>
+
+<pre
+class="language-json"><code>{
+    "code": "UNKNOWN_SYNTAX",
+    "message": "Konfigurace obsahuje nepodporovanou syntaxi."
+}</code></pre>
+
+<h3>Úspěšné zpracování – HTTP 200</h3>
+
+<pre
+class="language-json"><code>{
+    "version": 1,
+    "success": true,
+    "html": "&lt;p&gt;Výsledné HTML&lt;/p&gt;",
+    "messages": {
+        "error": [],
+        "warning": []
+    }
+}</code></pre>
+
+<h3>Zpracování s chybami konfigurace – HTTP 422</h3>
+
+<pre
+class="language-json"><code>{
+    "version": 1,
+    "success": true,
+    "html": "&lt;p&gt;Výsledné HTML&lt;/p&gt;",
+    "messages": {
+        "error": [
+            {
+                "code": "INVALID_TEXY_CONFIG_VALUE",
+                "message": "config.headingTop must be an integer between 1 and 6."
+            }
+        ],
+        "warning": []
+    }
+}</code></pre>
+
+<p><strong>HTTP 422</strong> znamená, že požadavek obsahoval chybnou nebo
+nepodporovanou část konfigurace. Neplatné položky se vyřadí, platné
+položky se použijí a zpracování textu pokračuje. Pokud nezůstane žádná
+použitelná položka, použije se bezpečná výchozí konfigurace. HTML proto
+může být k dispozici i při HTTP 422.</p>
+
+<h3>Chyba požadavku nebo zpracování</h3>
+
+<pre
+class="language-json"><code>{
+    "version": 1,
+    "success": false,
+    "html": null,
+    "messages": {
+        "error": [
+            {
+                "code": "INVALID_JSON",
+                "message": "Požadavek neobsahuje platný JSON."
+            }
+        ],
+        "warning": []
+    }
+}</code></pre>
+
+<p>Při chybě, která zabrání vytvoření HTML, je <code>success</code>
+nastavena na <code>false</code> a <code>html</code> na <code>null</code>.
+Odpověď může obsahovat zprávy nashromážděné před vznikem chyby.</p>
+
+<h3>Význam polí odpovědi</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Pole</th>
+
+			<th>Typ</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>version</code></td>
+
+			<td><code>int</code></td>
+
+			<td>Verze kontraktu (vždy <code>1</code>).</td>
+		</tr>
+
+		<tr>
+			<td><code>success</code></td>
+
+			<td><code>bool</code></td>
+
+			<td><code>true</code>, pokud bylo zpracování textu dokončeno a HTML je
+			k dispozici; <code>false</code>, pokud dokončeno nebylo.</td>
+		</tr>
+
+		<tr>
+			<td><code>html</code></td>
+
+			<td><code>string | null</code></td>
+
+			<td>Výsledné HTML (nebo <code>null</code> při chybě).</td>
+		</tr>
+
+		<tr>
+			<td><code>messages.error</code></td>
+
+			<td><code>array</code></td>
+
+			<td>Seznam chybových zpráv ve tvaru <code>{code, message}</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>messages.warning</code></td>
+
+			<td><code>array</code></td>
+
+			<td>Seznam varování ve tvaru <code>{code, message}</code>.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Pozn.:</strong> Pole <code>success</code> popisuje výsledek
+zpracování textu, nikoli samotný HTTP status. Proto může mít odpověď
+HTTP 422 hodnotu <code>success: true</code>, pokud se podařilo
+vytvořit HTML.</p>
+
+<h2>HTTP status kódy</h2>
+
+<table>
+	<thead>
+		<tr>
+			<th>HTTP</th>
+
+			<th>Význam</th>
+
+			<th>Chování</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td>200</td>
+
+			<td>OK</td>
+
+			<td>Požadavek i konfigurace jsou zpracovány. HTML je k dispozici.</td>
+		</tr>
+
+		<tr>
+			<td>400</td>
+
+			<td>Bad Request</td>
+
+			<td>Chybný JSON, chybný základní požadavek, chybějící konfigurace,
+			nepodporovaná verze, <code>null</code> v <code>text</code>, nebo chyba Texy.
+			Další zpracování neproběhne.</td>
+		</tr>
+
+		<tr>
+			<td>413</td>
+
+			<td>Content Too Large</td>
+
+			<td>Překročen limit celého HTTP požadavku nebo limit délky textu. Text se
+			nezkracuje; požadavek se odmítne a HTML je <code>null</code>.</td>
+		</tr>
+
+		<tr>
+			<td>422</td>
+
+			<td>Unprocessable Content</td>
+
+			<td>Některé položky konfigurace jsou neplatné nebo nepodporované. Neplatné
+			položky se vyřadí, zpracování pokračuje a HTML může být
+			k dispozici.</td>
+		</tr>
+
+		<tr>
+			<td>500</td>
+
+			<td>Internal Server Error</td>
+
+			<td>Neočekávaná interní chyba. HTML je <code>null</code>; klient nedostane
+			interní podrobnosti ani výpis výjimky.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h2>Prázdný text</h2>
+
+<p>Prázdný nebo chybějící <code>text</code> se považuje za prázdný
+řetězec. Endpoint v takovém případě <strong>Texy nespouští</strong> a
+vrací HTTP 200, <code>success: true</code> a <code>html: ""</code>.</p>
+
+<h2>Překročení limitů</h2>
+
+<p>Endpoint používá dva nezávislé limity:</p>
+
+<ul>
+	<li><code>TEXYLA_MAX_REQUEST_SIZE</code> omezuje velikost celého HTTP těla
+	v bajtech, tedy JSON včetně textu a konfigurace.</li>
+
+	<li><code>TEXYLA_MAX_INPUT_LENGTH</code> omezuje délku samotného textu
+	v počtu znaků.</li>
+</ul>
+
+<p>Při překročení kteréhokoli limitu se požadavek odmítne s HTTP
+413. Text se nikdy tiše neořezává a Texy se nespouští.</p>
+
+<h2>Chybové kódy</h2>
+
+<p>Kódy jsou strojově čitelné identifikátory zpráv. Konkrétní seznam se
+může rozšiřovat.</p>
+
+<h3>Chyby požadavku (HTTP 400)</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Kód</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>INVALID_REQUEST</code></td>
+
+			<td>Chybí nebo má nesprávný typ povinná část základního
+			požadavku.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_JSON</code></td>
+
+			<td>Tělo požadavku není platný JSON.</td>
+		</tr>
+
+		<tr>
+			<td><code>UNSUPPORTED_VERSION</code></td>
+
+			<td>Nepodporovaná nebo chybějící verze kontraktu.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3>Chyby Texy (HTTP 400)</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Kód</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>TEXY_INVALID_INPUT</code></td>
+
+			<td>Texy odmítl vstup (např. neplatný UTF-8).</td>
+		</tr>
+
+		<tr>
+			<td><code>TEXY_ERROR</code></td>
+
+			<td>Obecná chyba při zpracování Texy.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Pozn.:</strong> Klient dostane <strong>obecnou zprávu</strong>
+(<code>Invalid input text.</code> / <code>Text processing failed.</code>), ne
+interní detail výjimky. Detail se loguje přes <code>error_log()</code> (pokud
+<code>TEXYLA_LOG_ERRORS</code> je <code>true</code>).</p>
+
+<h3>Chyby limitu (HTTP 413)</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Kód</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>REQUEST_TOO_LARGE</code></td>
+
+			<td>Celé HTTP tělo překročilo povolenou velikost.</td>
+		</tr>
+
+		<tr>
+			<td><code>INPUT_TOO_LARGE</code></td>
+
+			<td>Text překročil povolenou délku.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3>Chyby konfigurace (HTTP 422)</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Kód</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>INVALID_ALLOWED_SYNTAX</code></td>
+
+			<td><code>allowedSyntax</code> není pole.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_ALLOWED_SYNTAX_ITEM</code></td>
+
+			<td><code>allowedSyntax</code> obsahuje ne-string.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_TEXY_CONFIG</code></td>
+
+			<td><code>config</code> není objekt.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_TEXY_CONFIG_VALUE</code></td>
+
+			<td>Neplatná hodnota v <code>config</code> (např. <code>headingTop</code> mimo
+			1–6).</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY</code></td>
+
+			<td><code>htmlPolicy</code> není objekt.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY_VALUE</code></td>
+
+			<td>Neplatná hodnota v <code>htmlPolicy</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY_TAG</code></td>
+
+			<td>Neplatný klíč v <code>allowedTags</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY_TAG_VALUE</code></td>
+
+			<td>Neplatná hodnota v <code>allowedTags</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY_ATTRIBUTE</code></td>
+
+			<td>Neplatný atribut v <code>allowedTags</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>INVALID_HTML_POLICY_ITEM</code></td>
+
+			<td>Neplatná položka v
+			<code>allowedClasses</code>/<code>allowedStyles</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>UNKNOWN_CONFIG_OPTION</code></td>
+
+			<td>Neznámý klíč na top-level.</td>
+		</tr>
+
+		<tr>
+			<td><code>UNKNOWN_TEXY_CONFIG_OPTION</code></td>
+
+			<td>Neznámý klíč v <code>config</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>UNKNOWN_HTML_POLICY_OPTION</code></td>
+
+			<td>Neznámý klíč v <code>htmlPolicy</code>.</td>
+		</tr>
+
+		<tr>
+			<td><code>UNKNOWN_SYNTAX</code></td>
+
+			<td>Neznámá syntaxe v <code>allowedSyntax</code>.</td>
+		</tr>
+	</tbody>
+</table>
+
+<h3>Interní chyby (HTTP 500)</h3>
+
+<table>
+	<thead>
+		<tr>
+			<th>Kód</th>
+
+			<th>Význam</th>
+		</tr>
+	</thead>
+
+	<tbody>
+		<tr>
+			<td><code>INTERNAL_ERROR</code></td>
+
+			<td>Neočekávaná interní chyba Endpointu.</td>
+		</tr>
+	</tbody>
+</table>
+
+<p><strong>Pozn.:</strong> Zprávy určené klientovi nesmějí obsahovat
+interní podrobnosti, text výjimky, cesty na serveru ani stack trace.</p>
+
+<h2>Verzování</h2>
+
+<ul>
+	<li>Požadavek i odpověď obsahují pole <code>version</code>.</li>
+
+	<li>Aktuální verze kontraktu je <code>1</code>.</li>
+
+	<li>Při nekompatibilní změně kontraktu se verze zvýší.</li>
+
+	<li>Nepodporovaná verze požadavku se odmítne s HTTP 400 a kódem
+	<code>UNSUPPORTED_VERSION</code>.</li>
+</ul>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>
