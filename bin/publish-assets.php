@@ -1,3 +1,4 @@
+
 <?php
 
 declare(strict_types=1);
@@ -17,6 +18,21 @@ $target = $root . '/public/assets/texyla';
 if (!is_dir($source)) {
     fwrite(STDERR, "Chybí knihovna: {$source}. Spusť composer install.\n");
     exit(1);
+}
+
+$requiredFiles = [
+    $source . '/Js/texyla.js',
+    $source . '/texyla.png',
+];
+
+foreach ($requiredFiles as $file) {
+    if (!is_file($file)) {
+        throw new RuntimeException("Chybí zdrojový soubor: {$file}");
+    }
+}
+
+if (!is_dir($source . '/themes')) {
+    throw new RuntimeException("Chybí adresář témat: {$source}/themes");
 }
 
 /** Rekurzivně zkopíruje adresář. */
@@ -42,6 +58,20 @@ function copyTree(string $from, string $to): void
     }
 }
 
+/** Zkopíruje soubor a při chybě vyhodí výjimku. */
+function copyFile(string $from, string $to): void
+{
+    if (!copy($from, $to)) {
+        throw new RuntimeException("Nejde zkopírovat: {$from}");
+    }
+}
+
+// Cílový adresář musí existovat ještě před kopírováním jednotlivých souborů.
+if (!is_dir($target) && !mkdir($target, 0777, true) && !is_dir($target)) {
+    throw new RuntimeException("Nejde vytvořit adresář: {$target}");
+}
+
+// Odstranění předchozí publikované verze.
 if (is_dir($target)) {
     $iterator = new RecursiveIteratorIterator(
         new RecursiveDirectoryIterator($target, FilesystemIterator::SKIP_DOTS),
@@ -50,15 +80,17 @@ if (is_dir($target)) {
 
     foreach ($iterator as $entry) {
         if ($entry->isDir()) {
-            rmdir($entry->getPathname());
-        } else {
-            unlink($entry->getPathname());
+            if (!rmdir($entry->getPathname())) {
+                throw new RuntimeException("Nejde odstranit adresář: {$entry->getPathname()}");
+            }
+        } elseif (!unlink($entry->getPathname())) {
+            throw new RuntimeException("Nejde odstranit soubor: {$entry->getPathname()}");
         }
     }
 }
 
-copy($source . '/Js/texyla.js', $target . '/texyla.js');
+copyFile($source . '/Js/texyla.js', $target . '/texyla.js');
 copyTree($source . '/themes', $target . '/themes');
-copy($source . '/texyla.png', $target . '/texyla.png');
+copyFile($source . '/texyla.png', $target . '/texyla.png');
 
-printf("Assety publikovány do %s\n", $target);
+printf("Assety úspěšně publikovány do %s\n", $target);
