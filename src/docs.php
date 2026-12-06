@@ -55,8 +55,9 @@ function docs_nav(string $lang, string $current): string
     }
 
     $homeActive = $current === '' ? ' class="is-active"' : '';
+    $navLabel = $lang === 'cs' ? 'Dokumentace' : 'Documentation';
 
-    return '<nav class="doc-nav" aria-label="Dokumentace">'
+    return '<nav class="doc-nav" aria-label="' . $navLabel . '">'
         . '<a' . $homeActive . ' href="' . $base . '">' . e($homeLabel) . '</a>'
         . '<ul>' . $items . '</ul>'
         . '</nav>';

@@ -11,20 +11,25 @@ function e(string $value): string
 
 function site_header(string $active = '', string $lang = 'cs'): string
 {
-    $docsUrl = $lang === 'cs' ? '/dokumentace/' : '/en/docs/';
+    $isEnglish = $lang === 'en';
+    $docsUrl = $isEnglish ? '/en/docs/' : '/dokumentace/';
     $docsActive = $active === 'docs' ? ' aria-current="page"' : '';
+    $brandLabel = $isEnglish ? 'Texyla – home' : 'Texyla – domů';
+    $labels = $isEnglish
+        ? ['features' => 'Features', 'demo' => 'Demo', 'install' => 'Install', 'docs' => 'Documentation']
+        : ['features' => 'Vlastnosti', 'demo' => 'Demo', 'install' => 'Instalace', 'docs' => 'Dokumentace'];
 
     return <<<HTML
     <header class="site-header">
         <div class="container header-inner">
-            <a class="brand" href="/" aria-label="Texyla – domů">
+            <a class="brand" href="/" aria-label="{$brandLabel}">
                 <img src="/assets/texyla/texyla.png" alt="Texyla" width="90" height="36">
             </a>
             <nav class="site-nav">
-                <a href="/#vlastnosti">Vlastnosti</a>
-                <a href="/#demo">Demo</a>
-                <a href="/#instalace">Instalace</a>
-                <a href="{$docsUrl}"{$docsActive}>Dokumentace</a>
+                <a href="/#vlastnosti">{$labels['features']}</a>
+                <a href="/#demo">{$labels['demo']}</a>
+                <a href="/#instalace">{$labels['install']}</a>
+                <a href="{$docsUrl}"{$docsActive}>{$labels['docs']}</a>
                 <a class="nav-github" href="https://github.com/krteczek/Texyla">GitHub</a>
             </nav>
         </div>
@@ -75,5 +80,8 @@ function site_page(
     <body>
     HTML;
 
-    return $head . $content . "\n" . site_footer() . "\n</body>\n</html>\n";
+    return $head
+        . "\n" . site_header($active, $lang) . "\n"
+        . $content . "\n"
+        . site_footer() . "\n</body>\n</html>\n";
 }

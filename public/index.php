@@ -5,6 +5,7 @@ declare(strict_types=1);
 define('TEXYLA_ENTRY', true);
 
 require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../src/layout.php';
 
 use Texyla\Config;
 use Texy\Texy;
@@ -98,24 +99,11 @@ $themeNames = [
     <meta property="og:description" content="Univerzální editor pro Texy! 4 s náhledem HTML. PHP knihovna a vanilla JavaScript.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://texyla.krteczek.cz/">
-    <link rel="icon" type="image/png" href="assets/favicon.png">
-    <link rel="stylesheet" href="assets/site.css">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <a class="brand" href="/" aria-label="Texyla – domů">
-                <img src="assets/texyla/texyla.png" alt="Texyla" width="90" height="36">
-            </a>
-            <nav class="site-nav">
-                <a href="#vlastnosti">Vlastnosti</a>
-                <a href="#demo">Demo</a>
-                <a href="#instalace">Instalace</a>
-                <a href="/dokumentace/">Dokumentace</a>
-                <a class="nav-github" href="https://github.com/krteczek/Texyla">GitHub</a>
-            </nav>
-        </div>
-    </header>
+<?= site_header('', 'cs') ?>
 
     <main>
         <section class="hero">
@@ -262,18 +250,8 @@ require __DIR__ . '/vendor/autoload.php';
         </section>
     </main>
 
-    <footer class="site-footer">
-        <div class="container footer-inner">
-            <p>
-                © <?= date('Y') ?> Petr Vaněk ·
-                <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
-                <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
-                <a href="https://www.krteczek.cz">krteczek.cz</a>
-            </p>
-            <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
-        </div>
-    </footer>
+    <?= site_footer() ?>
 
-    <script src="assets/texyla/texyla.js"></script>
+    <script src="/assets/texyla/texyla.js"></script>
 </body>
 </html>
