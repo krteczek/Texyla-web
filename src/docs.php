@@ -110,6 +110,11 @@ function docs_page(string $root, string $lang, string $slug): string
         ? '/en/docs/' . $slug . '.html'
         : '/dokumentace/' . $slug . '.html';
     $otherLabel = $lang === 'cs' ? 'English' : 'Česky';
+    $otherLang = $lang === 'cs' ? 'en' : 'cs';
+    $selfUrl = $lang === 'cs' ? '/dokumentace/' : '/en/docs/';
+    $headExtra = '<link rel="canonical" href="' . SITE_URL . $selfUrl . $slug . '.html">' . "\n    "
+        . '<link rel="alternate" hreflang="' . $otherLang . '" href="' . SITE_URL . $otherUrl . '">' . "\n    "
+        . '<link rel="alternate" hreflang="x-default" href="' . SITE_URL . '/dokumentace/' . $slug . '.html">';
 
     $content = '<main class="doc-page"><div class="container doc-layout">'
         . docs_nav($lang, $slug)
@@ -117,7 +122,7 @@ function docs_page(string $root, string $lang, string $slug): string
         . $html
         . '</article></div></main>';
 
-    return site_page($title, DOCS[$slug][$lang][1], $content, 'docs', $lang);
+    return site_page($title, DOCS[$slug][$lang][1], $content, 'docs', $lang, $otherUrl, $headExtra);
 }
 
 function docs_index(string $lang): string
@@ -127,6 +132,12 @@ function docs_index(string $lang): string
     $intro = $lang === 'cs'
         ? 'Kompletní dokumentace knihovny. Stejný text najdete i v repozitáři.'
         : 'Complete library documentation. The same text is also in the repository.';
+    $otherUrl = $lang === 'cs' ? '/en/docs/' : '/dokumentace/';
+    $otherLabel = $lang === 'cs' ? 'English' : 'Česky';
+    $otherLang = $lang === 'cs' ? 'en' : 'cs';
+    $headExtra = '<link rel="canonical" href="' . SITE_URL . $base . '">' . "\n    "
+        . '<link rel="alternate" hreflang="' . $otherLang . '" href="' . SITE_URL . $otherUrl . '">' . "\n    "
+        . '<link rel="alternate" hreflang="x-default" href="' . SITE_URL . '/dokumentace/">';
     $items = '';
 
     foreach (DOCS as $slug => $names) {
@@ -136,10 +147,11 @@ function docs_index(string $lang): string
 
     $content = '<main class="doc-page"><div class="container doc-layout">'
         . docs_nav($lang, '')
-        . '<article class="doc"><h1>' . e($heading) . '</h1><p>' . e($intro) . '</p>'
+        . '<article class="doc"><p class="doc-lang"><a href="' . $otherUrl . '">' . $otherLabel . '</a></p>'
+        . '<h1>' . e($heading) . '</h1><p>' . e($intro) . '</p>'
         . '<ul class="doc-index-list">' . $items . '</ul></article></div></main>';
 
-    return site_page($heading, $intro, $content, 'docs', $lang);
+    return site_page($heading, $intro, $content, 'docs', $lang, $otherUrl, $headExtra);
 }
 
 /** Vygeneruje dokumentaci pro oba jazyky. */

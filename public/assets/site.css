@@ -114,6 +114,18 @@ code {
     font-weight: 600;
 }
 
+.site-nav .nav-lang {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.site-nav .nav-lang:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
 .site-nav .nav-github {
     padding: 0.45rem 0.9rem;
     border: 1px solid var(--border);
@@ -462,7 +474,7 @@ code {
         grid-template-columns: 1fr;
     }
 
-    .site-nav a:not(.nav-github) {
+    .site-nav a:not(.nav-github):not(.nav-lang) {
         display: none;
     }
 

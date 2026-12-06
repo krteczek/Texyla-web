@@ -8,10 +8,12 @@ Prezentační web knihovny [texyla/texyla](https://packagist.org/packages/texyla
 texyla-web/
 ├── bin/publish-assets.php   # kopíruje assety z vendor/ do public/assets/texyla
 ├── bin/build-docs.php       # generuje dokumentaci z Markdownu (PHP 8.4+)
-├── demo/demo.txt            # ukázkový Texy text (mimo docroot)
-├── src/                     # layout a generátor dokumentace
+├── demo/demo.txt            # ukázkový Texy text pro demo (cs, mimo docroot)
+├── demo/demo.en.txt         # ukázkový Texy text pro demo (en)
+├── src/                     # layout, úvodní stránka a generátor dokumentace
 ├── public/                  # document root
-│   ├── index.php            # landing + živé demo
+│   ├── index.php            # česká úvodní stránka + živé demo
+│   ├── en/index.php         # anglická úvodní stránka + živé demo
 │   ├── endpoint.php         # AJAX náhled
 │   ├── dokumentace/         # vygenerovaná dokumentace (cs)
 │   ├── en/docs/             # vygenerovaná dokumentace (en)
@@ -19,6 +21,10 @@ texyla-web/
 ├── vendor/
 └── composer.json
 ```
+
+Web je dvojjazyčný: čeština na `/`, angličtina na `/en/`. Přepínač jazyka je
+v hlavičce, dokumentace se páruje stránka na stránku (`/dokumentace/x.html`
+↔ `/en/docs/x.html`).
 
 ## Lokální spuštění
 

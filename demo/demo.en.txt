@@ -1,0 +1,30 @@
+### Texyla at a glance
+
+**Bold text**, *italic*, ***bold italic***, `inline code` and a "link to Texy":https://texy.deegee.dev.
+
+- a bullet
+- another **bullet**
+  - nested
+
+1) first
+2) second
+
+| Tool    | Status
+|---------|-------
+| Toolbar | done
+| Preview | done
+
+> A quote looks like this.
+> "Unknown author"
+
+Code block:
+
+/---php
+echo "Hello from Texy";
+\---
+
+Image:
+
+[* /assets/texyla/texyla.png .(Texyla logo) *]
+
+Everything can be clicked together in the toolbar — links, tables, images and code blocks.
