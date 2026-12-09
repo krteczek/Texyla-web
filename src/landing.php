@@ -10,142 +10,145 @@ use Texy\Texy;
 /** Texty úvodní stránky. Hodnoty smí obsahovat HTML. */
 function landing_texts(string $lang): array
 {
-    if ($lang === 'en') {
-        return [
-            'title' => 'Texyla — a comfortable editor for Texy!',
-            'description' => 'Texyla is a universal editor for Texy! 4 with an HTML preview. A PHP library and vanilla JavaScript, with no framework dependency.',
-            'ogTitle' => 'Texyla — a comfortable editor for Texy!',
-            'ogDescription' => 'A universal editor for Texy! 4 with an HTML preview. A PHP library and vanilla JavaScript.',
-            'ogLocale' => 'en_US',
-            'eyebrow' => 'Texy! 4 · PHP 8.4+ · vanilla JavaScript',
-            'h1' => 'A comfortable editor for Texy!',
-            'lead' => 'Texyla wraps a plain <code>&lt;textarea&gt;</code> with a toolbar, dialogs and a live '
-                . 'preview. You never have to memorise the syntax — just click.',
-            'ctaTry' => 'Try it',
-            'ctaInstall' => 'Install',
-            'mockLine1' => '<strong>Texyla</strong> is an editor for <em>Texy!</em> 4.',
-            'mockLine2' => 'Toolbar on top, preview below.',
-            'mockQuotes' => '“ ”',
-            'featuresHeading' => 'What Texyla can do',
-            'features' => [
-                [
-                    'Toolbar and dialogs',
-                    'Buttons for formatting, links, tables, images and code blocks. Everything goes through dialogs with validation.',
+    switch ($lang) {
+        case 'en':
+            return [
+                'title' => 'Texyla — a comfortable editor for Texy!',
+                'description' => 'Texyla is a universal editor for Texy! 4 with an HTML preview. A PHP library and vanilla JavaScript, with no framework dependency.',
+                'ogTitle' => 'Texyla — a comfortable editor for Texy!',
+                'ogDescription' => 'A universal editor for Texy! 4 with an HTML preview. A PHP library and vanilla JavaScript.',
+                'ogLocale' => 'en_US',
+                'eyebrow' => 'Texy! 4 · PHP 8.4+ · vanilla JavaScript',
+                'h1' => 'A comfortable editor for Texy!',
+                'lead' => 'Texyla wraps a plain <code>&lt;textarea&gt;</code> with a toolbar, dialogs and a live '
+                    . 'preview. You never have to memorise the syntax — just click.',
+                'ctaTry' => 'Try it',
+                'ctaInstall' => 'Install',
+                'mockLine1' => '<strong>Texyla</strong> is an editor for <em>Texy!</em> 4.',
+                'mockLine2' => 'Toolbar on top, preview below.',
+                'mockQuotes' => '“ ”',
+                'featuresHeading' => 'What Texyla can do',
+                'features' => [
+                    [
+                        'Toolbar and dialogs',
+                        'Buttons for formatting, links, tables, images and code blocks. Everything goes through dialogs with validation.',
+                    ],
+                    [
+                        'Live preview',
+                        'The preview is rendered on the server by Texy, so it matches the real output — including the source HTML.',
+                    ],
+                    [
+                        'No dependencies',
+                        'Vanilla JavaScript, no jQuery and no framework. A single <code>texyla.js</code> file.',
+                    ],
+                    [
+                        'Configuration from PHP',
+                        'Whatever Texy allows, the editor offers. The configuration travels as JSON and the server can only narrow it down.',
+                    ],
+                    [
+                        'Multiple instances',
+                        'A page can hold any number of editors, each with its own settings and isolated errors.',
+                    ],
+                    [
+                        'Themes',
+                        'Default, Classic with the original icons, and Modern. A theme changes the looks only, never the behaviour.',
+                    ],
                 ],
-                [
-                    'Live preview',
-                    'The preview is rendered on the server by Texy, so it matches the real output — including the source HTML.',
+                'demoHeading' => 'Try Texyla',
+                'demoNote' => 'Write some Texy! and click <strong>Preview</strong>. Switching the theme reloads the page.',
+                'demoLabel' => 'Theme:',
+                'demoAria' => 'Theme selection',
+                'installHeading' => 'Installation',
+                'installIntro' => 'Install the library with Composer. Into the public docroot you then publish only the '
+                    . 'static assets and your own HTTP endpoint — the library itself stays in <code>vendor/</code>.',
+                'step1' => '1. Prepare the textarea',
+                'step2' => '2. Create the endpoint',
+                'step3' => '3. Publish the assets',
+                'step3Text' => 'Copy <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> and '
+                    . '<code>Texyla/texyla.png</code> from the package into the public path you pass as '
+                    . '<code>$assetsBaseUrl</code>.',
+                'hint' => 'The detailed guide, including configuration and the security ceiling, is in the '
+                    . '<a href="/docs/en/">documentation</a>.',
+                'docsHeading' => 'Documentation',
+                'docs' => [
+                    ['label' => 'Changelog', 'href' => '/changelog/en/', 'desc' => 'what is new'],
+                    ['label' => 'Public API', 'href' => '/docs/en/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
+                    ['label' => 'Configuration', 'href' => '/docs/en/configuration.html', 'desc' => 'how to configure Texy through JSON'],
+                    ['label' => 'Editor and toolbar', 'href' => '/docs/en/editor.html', 'desc' => 'buttons, dialogs, themes'],
+                    ['label' => 'JSON contract', 'href' => '/docs/en/json-contract.html', 'desc' => 'JavaScript ↔ PHP communication'],
+                    ['label' => 'Security', 'href' => '/docs/en/security.html', 'desc' => 'limits and the server ceiling'],
+                    ['label' => 'Česká dokumentace', 'href' => '/docs/cs/', 'desc' => ''],
                 ],
-                [
-                    'No dependencies',
-                    'Vanilla JavaScript, no jQuery and no framework. A single <code>texyla.js</code> file.',
+            ];
+        default:
+            return [
+                'title' => 'Texyla — pohodlný editor pro Texy!',
+                'description' => 'Texyla je univerzální editor pro Texy! 4 s náhledem HTML. PHP knihovna a vanilla JavaScript, bez závislosti na frameworku.',
+                'ogTitle' => 'Texyla — pohodlný editor pro Texy!',
+                'ogDescription' => 'Univerzální editor pro Texy! 4 s náhledem HTML. PHP knihovna a vanilla JavaScript.',
+                'ogLocale' => 'cs_CZ',
+                'eyebrow' => 'Texy! 4 · PHP 8.4+ · vanilla JavaScript',
+                'h1' => 'Pohodlný editor pro Texy!',
+                'lead' => 'Texyla obalí obyčejnou <code>&lt;textarea&gt;</code> nástrojovou lištou, dialogy a živým '
+                    . 'náhledem. Nemusíte si pamatovat syntaxi — stačí klikat.',
+                'ctaTry' => 'Vyzkoušet',
+                'ctaInstall' => 'Nainstalovat',
+                'mockLine1' => '<strong>Texyla</strong> je editor pro <em>Texy!</em> 4.',
+                'mockLine2' => 'Nahoře je lišta, dole náhled.',
+                'mockQuotes' => '„ “',
+                'featuresHeading' => 'Co Texyla umí',
+                'features' => [
+                    [
+                        'Lišta a dialogy',
+                        'Tlačítka pro formátování, odkazy, tabulky, obrázky i bloky kódu. Všechno přes dialogy s validací.',
+                    ],
+                    [
+                        'Živý náhled',
+                        'Náhled se počítá na serveru přes Texy, takže odpovídá skutečnému výstupu — včetně zdrojového HTML.',
+                    ],
+                    [
+                        'Bez závislostí',
+                        'Vanilla JavaScript, žádné jQuery ani framework. Jediný soubor <code>texyla.js</code>.',
+                    ],
+                    [
+                        'Konfigurace z PHP',
+                        'Co povolí Texy, to nabídne i editor. Konfigurace se přenáší jako JSON a server ji může jen zúžit.',
+                    ],
+                    [
+                        'Více instancí',
+                        'Na stránce může být libovolný počet editorů, každý s vlastním nastavením a izolovanými chybami.',
+                    ],
+                    [
+                        'Témata',
+                        'Default, Classic s původními ikonami a Modern. Téma mění jen vzhled, nikdy chování.',
+                    ],
                 ],
-                [
-                    'Configuration from PHP',
-                    'Whatever Texy allows, the editor offers. The configuration travels as JSON and the server can only narrow it down.',
+                'demoHeading' => 'Vyzkoušejte Texylu',
+                'demoNote' => 'Napište Texy! a klikněte na <strong>Náhled</strong>. Téma se přepne přenačtením stránky.',
+                'demoLabel' => 'Téma:',
+                'demoAria' => 'Volba tématu',
+                'installHeading' => 'Instalace',
+                'installIntro' => 'Knihovnu nainstalujete přes Composer. Do veřejného docrootu pak publikujete jen statické '
+                    . 'assety a vlastní HTTP endpoint — samotná knihovna zůstává ve <code>vendor/</code>.',
+                'step1' => '1. Připravte textarea',
+                'step2' => '2. Vytvořte endpoint',
+                'step3' => '3. Publikujte assety',
+                'step3Text' => 'Zkopírujte z balíčku <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> '
+                    . 'a <code>Texyla/texyla.png</code> do veřejné cesty, kterou předáte jako <code>$assetsBaseUrl</code>.',
+                'hint' => 'Podrobný návod včetně konfigurace a bezpečnostního stropu najdete '
+                    . 'v <a href="/docs/cs/">dokumentaci</a>.',
+                'docsHeading' => 'Dokumentace',
+                'docs' => [
+                    ['label' => 'Changelog', 'href' => '/changelog/cs/', 'desc' => 'co je nového'],
+                    ['label' => 'Veřejné API', 'href' => '/docs/cs/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
+                    ['label' => 'Konfigurace', 'href' => '/docs/cs/configuration.html', 'desc' => 'jak nastavit Texy přes JSON'],
+                    ['label' => 'Editor a toolbar', 'href' => '/docs/cs/editor.html', 'desc' => 'tlačítka, dialogy, témata'],
+                    ['label' => 'JSON kontrakt', 'href' => '/docs/cs/json-contract.html', 'desc' => 'komunikace JS ↔ PHP'],
+                    ['label' => 'Bezpečnost', 'href' => '/docs/cs/security.html', 'desc' => 'limity a serverový strop'],
+                    ['label' => 'English documentation', 'href' => '/docs/en/', 'desc' => ''],
                 ],
-                [
-                    'Multiple instances',
-                    'A page can hold any number of editors, each with its own settings and isolated errors.',
-                ],
-                [
-                    'Themes',
-                    'Default, Classic with the original icons, and Modern. A theme changes the looks only, never the behaviour.',
-                ],
-            ],
-            'demoHeading' => 'Try Texyla',
-            'demoNote' => 'Write some Texy! and click <strong>Preview</strong>. Switching the theme reloads the page.',
-            'demoLabel' => 'Theme:',
-            'demoAria' => 'Theme selection',
-            'installHeading' => 'Installation',
-            'installIntro' => 'Install the library with Composer. Into the public docroot you then publish only the '
-                . 'static assets and your own HTTP endpoint — the library itself stays in <code>vendor/</code>.',
-            'step1' => '1. Prepare the textarea',
-            'step2' => '2. Create the endpoint',
-            'step3' => '3. Publish the assets',
-            'step3Text' => 'Copy <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> and '
-                . '<code>Texyla/texyla.png</code> from the package into the public path you pass as '
-                . '<code>$assetsBaseUrl</code>.',
-            'hint' => 'The detailed guide, including configuration and the security ceiling, is in the '
-                . '<a href="/en/docs/">documentation</a>.',
-            'docsHeading' => 'Documentation',
-            'docs' => [
-                ['label' => 'Public API', 'href' => '/en/docs/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
-                ['label' => 'Configuration', 'href' => '/en/docs/configuration.html', 'desc' => 'how to configure Texy through JSON'],
-                ['label' => 'Editor and toolbar', 'href' => '/en/docs/editor.html', 'desc' => 'buttons, dialogs, themes'],
-                ['label' => 'JSON contract', 'href' => '/en/docs/json-contract.html', 'desc' => 'JavaScript ↔ PHP communication'],
-                ['label' => 'Security', 'href' => '/en/docs/security.html', 'desc' => 'limits and the server ceiling'],
-                ['label' => 'Česká dokumentace', 'href' => '/dokumentace/', 'desc' => ''],
-            ],
-        ];
+            ];
     }
-
-    return [
-        'title' => 'Texyla — pohodlný editor pro Texy!',
-        'description' => 'Texyla je univerzální editor pro Texy! 4 s náhledem HTML. PHP knihovna a vanilla JavaScript, bez závislosti na frameworku.',
-        'ogTitle' => 'Texyla — pohodlný editor pro Texy!',
-        'ogDescription' => 'Univerzální editor pro Texy! 4 s náhledem HTML. PHP knihovna a vanilla JavaScript.',
-        'ogLocale' => 'cs_CZ',
-        'eyebrow' => 'Texy! 4 · PHP 8.4+ · vanilla JavaScript',
-        'h1' => 'Pohodlný editor pro Texy!',
-        'lead' => 'Texyla obalí obyčejnou <code>&lt;textarea&gt;</code> nástrojovou lištou, dialogy a živým '
-            . 'náhledem. Nemusíte si pamatovat syntaxi — stačí klikat.',
-        'ctaTry' => 'Vyzkoušet',
-        'ctaInstall' => 'Nainstalovat',
-        'mockLine1' => '<strong>Texyla</strong> je editor pro <em>Texy!</em> 4.',
-        'mockLine2' => 'Nahoře je lišta, dole náhled.',
-        'mockQuotes' => '„ “',
-        'featuresHeading' => 'Co Texyla umí',
-        'features' => [
-            [
-                'Lišta a dialogy',
-                'Tlačítka pro formátování, odkazy, tabulky, obrázky i bloky kódu. Všechno přes dialogy s validací.',
-            ],
-            [
-                'Živý náhled',
-                'Náhled se počítá na serveru přes Texy, takže odpovídá skutečnému výstupu — včetně zdrojového HTML.',
-            ],
-            [
-                'Bez závislostí',
-                'Vanilla JavaScript, žádné jQuery ani framework. Jediný soubor <code>texyla.js</code>.',
-            ],
-            [
-                'Konfigurace z PHP',
-                'Co povolí Texy, to nabídne i editor. Konfigurace se přenáší jako JSON a server ji může jen zúžit.',
-            ],
-            [
-                'Více instancí',
-                'Na stránce může být libovolný počet editorů, každý s vlastním nastavením a izolovanými chybami.',
-            ],
-            [
-                'Témata',
-                'Default, Classic s původními ikonami a Modern. Téma mění jen vzhled, nikdy chování.',
-            ],
-        ],
-        'demoHeading' => 'Vyzkoušejte Texylu',
-        'demoNote' => 'Napište Texy! a klikněte na <strong>Náhled</strong>. Téma se přepne přenačtením stránky.',
-        'demoLabel' => 'Téma:',
-        'demoAria' => 'Volba tématu',
-        'installHeading' => 'Instalace',
-        'installIntro' => 'Knihovnu nainstalujete přes Composer. Do veřejného docrootu pak publikujete jen statické '
-            . 'assety a vlastní HTTP endpoint — samotná knihovna zůstává ve <code>vendor/</code>.',
-        'step1' => '1. Připravte textarea',
-        'step2' => '2. Vytvořte endpoint',
-        'step3' => '3. Publikujte assety',
-        'step3Text' => 'Zkopírujte z balíčku <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> '
-            . 'a <code>Texyla/texyla.png</code> do veřejné cesty, kterou předáte jako <code>$assetsBaseUrl</code>.',
-        'hint' => 'Podrobný návod včetně konfigurace a bezpečnostního stropu najdete '
-            . 'v <a href="/dokumentace/">dokumentaci</a>.',
-        'docsHeading' => 'Dokumentace',
-        'docs' => [
-            ['label' => 'Veřejné API', 'href' => '/dokumentace/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
-            ['label' => 'Konfigurace', 'href' => '/dokumentace/configuration.html', 'desc' => 'jak nastavit Texy přes JSON'],
-            ['label' => 'Editor a toolbar', 'href' => '/dokumentace/editor.html', 'desc' => 'tlačítka, dialogy, témata'],
-            ['label' => 'JSON kontrakt', 'href' => '/dokumentace/json-contract.html', 'desc' => 'komunikace JS ↔ PHP'],
-            ['label' => 'Bezpečnost', 'href' => '/dokumentace/security.html', 'desc' => 'limity a serverový strop'],
-            ['label' => 'English documentation', 'href' => '/en/docs/', 'desc' => ''],
-        ],
-    ];
 }
 
 /** Téma zvolené v query stringu. */

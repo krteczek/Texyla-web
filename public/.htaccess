@@ -1,0 +1,28 @@
+# public/.htaccess
+#
+# Redirecty ze starých URL (před sjednocením patternů) na nové.
+# Staré:  /dokumentace/            →  /docs/cs/
+#         /dokumentace/<slug>.html →  /docs/cs/<slug>.html
+#         /en/docs/                →  /docs/en/
+#         /en/docs/<slug>.html     →  /docs/en/<slug>.html
+#
+# Laragon má mod_rewrite zapnutý defaultně.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # --- Dokumentace: staré URL → nové ---
+
+    # /en/docs/<slug>.html  →  /docs/en/<slug>.html
+    RewriteRule ^en/docs/([^/]+)\.html$ /docs/en/$1.html [R=301,L]
+
+    # /en/docs/  →  /docs/en/
+    RewriteRule ^en/docs/?$ /docs/en/ [R=301,L]
+
+    # /dokumentace/<slug>.html  →  /docs/cs/<slug>.html
+    RewriteRule ^dokumentace/([^/]+)\.html$ /docs/cs/$1.html [R=301,L]
+
+    # /dokumentace/  →  /docs/cs/
+    RewriteRule ^dokumentace/?$ /docs/cs/ [R=301,L]
+</IfModule>

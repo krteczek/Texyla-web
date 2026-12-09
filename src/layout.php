@@ -28,20 +28,23 @@ function site_header(string $active = '', string $lang = 'cs', ?string $langSwit
 {
     $isEnglish = $lang === 'en';
     $home = site_home($lang);
-    $docsUrl = $isEnglish ? '/en/docs/' : '/dokumentace/';
+    $docsUrl = docs_base_url($lang);
+    $changelogUrl = changelog_base_url($lang);
     $docsActive = $active === 'docs' ? ' aria-current="page"' : '';
+    $changelogActive = $active === 'changelog' ? ' aria-current="page"' : '';
     $brandLabel = $isEnglish ? 'Texyla – home' : 'Texyla – domů';
     $labels = $isEnglish
-        ? ['features' => 'Features', 'demo' => 'Demo', 'install' => 'Install', 'docs' => 'Documentation']
-        : ['features' => 'Vlastnosti', 'demo' => 'Demo', 'install' => 'Instalace', 'docs' => 'Dokumentace'];
+        ? ['features' => 'Features', 'demo' => 'Demo', 'install' => 'Install',
+           'changelog' => 'Changelog', 'docs' => 'Documentation']
+        : ['features' => 'Vlastnosti', 'demo' => 'Demo', 'install' => 'Instalace',
+           'changelog' => 'Changelog', 'docs' => 'Dokumentace'];
     $anchors = $isEnglish
         ? ['features' => 'features', 'demo' => 'demo', 'install' => 'install']
         : ['features' => 'vlastnosti', 'demo' => 'demo', 'install' => 'instalace'];
 
-    // Na úvodní stránce stačí kotva, z podsah jinde musí odkaz vést na úvodní stránku jazyka.
     $prefix = $active === 'home' ? '' : $home;
 
-    $langSwitchUrl ??= $isEnglish ? '/' : '/en/';
+    $langSwitchUrl ??= $isEnglish ? '/en/' : '/';
     $switchLang = $isEnglish ? 'cs' : 'en';
     $switchLabel = $isEnglish ? 'Česky' : 'English';
 
@@ -55,6 +58,7 @@ function site_header(string $active = '', string $lang = 'cs', ?string $langSwit
                 <a href="{$prefix}#{$anchors['features']}">{$labels['features']}</a>
                 <a href="{$prefix}#{$anchors['demo']}">{$labels['demo']}</a>
                 <a href="{$prefix}#{$anchors['install']}">{$labels['install']}</a>
+                <a href="{$changelogUrl}"{$changelogActive}>{$labels['changelog']}</a>
                 <a href="{$docsUrl}"{$docsActive}>{$labels['docs']}</a>
                 <a class="nav-lang" href="{$langSwitchUrl}" hreflang="{$switchLang}" lang="{$switchLang}">{$switchLabel}</a>
                 <a class="nav-github" href="https://github.com/krteczek/Texyla">GitHub</a>

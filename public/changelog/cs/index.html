@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Changelog — Texyla</title>
+    <meta name="description" content="Přehled změn v knihovně Texyla.">
+    <link rel="canonical" href="https://texyla.krteczek.cz/changelog/cs/">
+    <link rel="alternate" hreflang="en" href="https://texyla.krteczek.cz/changelog/en/">
+    <link rel="alternate" hreflang="x-default" href="https://texyla.krteczek.cz/changelog/cs/">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="/" aria-label="Texyla – domů">
+            <img src="/assets/texyla/texyla.png" alt="Texyla" width="90" height="36">
+        </a>
+        <nav class="site-nav">
+            <a href="/#vlastnosti">Vlastnosti</a>
+            <a href="/#demo">Demo</a>
+            <a href="/#instalace">Instalace</a>
+            <a href="/changelog/cs/" aria-current="page">Changelog</a>
+            <a href="/docs/cs/">Dokumentace</a>
+            <a class="nav-lang" href="/changelog/en/" hreflang="en" lang="en">English</a>
+            <a class="nav-github" href="https://github.com/krteczek/Texyla">GitHub</a>
+        </nav>
+    </div>
+</header>
+<main class="doc-page"><div class="container"><article class="doc"><p class="doc-lang"><a href="/changelog/en/">English</a></p><h1>Changelog</h1>
+
+<p>V tomto souboru jsou průběžně zaznamenávány významné změny projektu
+Texyla. Jde o pomocnou pracovní verzi pro přípravu webu; obsah bude později
+nahrazen aktuálním changelogem z repozitáře Texyla.</p>
+
+<h2>Unreleased</h2>
+
+<h3>Přidáno</h3>
+
+<ul>
+	<li>Podpora volby jazyka uživatelského rozhraní pomocí atributu
+	<code>data-lang</code>.</li>
+
+	<li>Možnost přepínání jazyka editoru pomocí
+	<code>data-lang-switch</code>.</li>
+
+	<li>Lokalizace zpráv editoru podle zvoleného jazyka.</li>
+
+	<li>Rozšířené testy PHP endpointu a JavaScriptové části editoru.</li>
+
+	<li>Oddělení práce s HTTP požadavkem a odpovědí do samostatných
+	komponent.</li>
+</ul>
+
+<h3>Změněno</h3>
+
+<ul>
+	<li>Zpřísněna validace požadavků na PHP endpointu.</li>
+
+	<li>Endpoint důsledně kontroluje metodu požadavku, typ obsahu, velikost těla
+	a délku vstupního textu.</li>
+
+	<li>Sjednocena struktura zpráv endpointu na <code>messages.error</code> a
+	<code>messages.warning</code>.</li>
+
+	<li>Zpřesněno načítání a použití serverové konfigurace.</li>
+
+	<li>Vylepšeno zpracování chyb a volitelné serverové logování
+	interních chyb.</li>
+
+	<li>Vylepšen životní cyklus instancí editoru a rušení neaktuálních
+	požadavků náhledu.</li>
+
+	<li>Aktualizována dokumentace API, konfigurace, bezpečnostního modelu a JSON
+	kontraktu.</li>
+</ul>
+
+<h3>Opraveno</h3>
+
+<ul>
+	<li>Opravena sémantika prázdného řetězce při omezování HTML
+	atributů.</li>
+
+	<li>Doplněna validace hodnot <code>locale</code>, <code>headingIdPrefix</code>
+	a <code>hyphenationWordLimit</code>.</li>
+
+	<li>Opravena metoda <code>getServerConfig()</code> v endpointu.</li>
+
+	<li>Sladěna dokumentace s aktuálním konstruktorovým API endpointu.</li>
+
+	<li>Odstraněny vstupní guardy <code>TEXYLA_ENTRY</code>; ochrana interních
+	PHP souborů je založena na jejich umístění mimo veřejný webroot.</li>
+
+	<li>Optimalizováno načítání bezpečnostních konstant.</li>
+</ul>
+
+<h3>Bezpečnost</h3>
+
+<ul>
+	<li>Zpřísněna kontrola velikosti HTTP požadavků a délky
+	vstupního textu.</li>
+
+	<li>Chybové odpovědi endpointu neodhalují interní podrobnosti výjimek.</li>
+
+	<li>Serverové bezpečnostní limity se načítají z hostitelské
+	konfigurace.</li>
+</ul>
+
+<h3>Interní změny</h3>
+
+<ul>
+	<li>Rozšířeny kontroly distribučního balíčku a automatické testy.</li>
+
+	<li>Generované soubory v <code>public/assets</code> se neukládají do
+	Gitu.</li>
+</ul>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! je projekt <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>

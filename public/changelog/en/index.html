@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Changelog — Texyla</title>
+    <meta name="description" content="Overview of changes in the Texyla library.">
+    <link rel="canonical" href="https://texyla.krteczek.cz/changelog/en/">
+    <link rel="alternate" hreflang="cs" href="https://texyla.krteczek.cz/changelog/cs/">
+    <link rel="alternate" hreflang="x-default" href="https://texyla.krteczek.cz/changelog/cs/">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="/en/" aria-label="Texyla – home">
+            <img src="/assets/texyla/texyla.png" alt="Texyla" width="90" height="36">
+        </a>
+        <nav class="site-nav">
+            <a href="/en/#features">Features</a>
+            <a href="/en/#demo">Demo</a>
+            <a href="/en/#install">Install</a>
+            <a href="/changelog/en/" aria-current="page">Changelog</a>
+            <a href="/docs/en/">Documentation</a>
+            <a class="nav-lang" href="/changelog/cs/" hreflang="cs" lang="cs">Česky</a>
+            <a class="nav-github" href="https://github.com/krteczek/Texyla">GitHub</a>
+        </nav>
+    </div>
+</header>
+<main class="doc-page"><div class="container"><article class="doc"><p class="doc-lang"><a href="/changelog/cs/">Česky</a></p><h1>Changelog</h1>
+
+<p>This file records the notable changes to Texyla. This is a temporary working
+version prepared for the website; it will later be replaced with the current
+changelog from the Texyla repository.</p>
+
+<h2>Unreleased</h2>
+
+<h3>Added</h3>
+
+<ul>
+	<li>Support for selecting the editor interface language with the
+	<code>data-lang</code> attribute.</li>
+
+	<li>Support for switching the editor language with
+	<code>data-lang-switch</code>.</li>
+
+	<li>Localization of editor messages according to the selected language.</li>
+
+	<li>Expanded tests for the PHP endpoint and the JavaScript editor.</li>
+
+	<li>Separate components for handling HTTP requests and responses.</li>
+</ul>
+
+<h3>Changed</h3>
+
+<ul>
+	<li>Tightened validation of requests handled by the PHP endpoint.</li>
+
+	<li>The endpoint consistently validates the request method, content type, body
+	size, and input text length.</li>
+
+	<li>Unified the endpoint message structure as <code>messages.error</code> and
+	<code>messages.warning</code>.</li>
+
+	<li>Improved loading and use of server configuration.</li>
+
+	<li>Improved error handling and optional server-side logging of internal
+	errors.</li>
+
+	<li>Improved the editor instance lifecycle and cancellation of outdated preview
+	requests.</li>
+
+	<li>Updated the API, configuration, security, and JSON contract
+	documentation.</li>
+</ul>
+
+<h3>Fixed</h3>
+
+<ul>
+	<li>Fixed empty-string semantics when constraining HTML attributes.</li>
+
+	<li>Added validation for <code>locale</code>, <code>headingIdPrefix</code>, and
+	<code>hyphenationWordLimit</code>.</li>
+
+	<li>Fixed the endpoint's <code>getServerConfig()</code> method.</li>
+
+	<li>Aligned the documentation with the endpoint's current constructor API.</li>
+
+	<li>Removed <code>TEXYLA_ENTRY</code> entry guards; protection of internal PHP
+	files relies on keeping them outside the public webroot.</li>
+
+	<li>Optimized loading of security constants.</li>
+</ul>
+
+<h3>Security</h3>
+
+<ul>
+	<li>Tightened validation of HTTP request size and input text length.</li>
+
+	<li>Endpoint error responses no longer expose internal exception details.</li>
+
+	<li>Server security limits are loaded from the host application's
+	configuration.</li>
+</ul>
+
+<h3>Internal</h3>
+
+<ul>
+	<li>Expanded distribution-package checks and automated tests.</li>
+
+	<li>Generated files in <code>public/assets</code> are no longer committed
+	to Git.</li>
+</ul>
+</article></div></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>
+            © 2026 Petr Vaněk ·
+            <a href="https://github.com/krteczek/Texyla">GitHub</a> ·
+            <a href="https://github.com/krteczek/Texyla/blob/main/LICENSE">MIT</a> ·
+            <a href="https://www.krteczek.cz">krteczek.cz</a>
+        </p>
+        <p class="muted">Texy! is a project by <a href="https://texy.deegee.dev/">deegee.dev</a>.</p>
+    </div>
+</footer>
+</body>
+</html>
