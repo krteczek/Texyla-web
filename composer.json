@@ -6,13 +6,14 @@
     "require": {
         "php": ">=8.4",
         "texy/markdown": "^1.0",
-        "texyla/texyla": "^1.0"
+        "texyla/texyla": "^2.0"
     },
     "scripts": {
-        "publish-assets": "@php bin/publish-assets.php",
+        "publish": "@php vendor/bin/texyla publish",
         "build-docs": "@php bin/build-docs.php",
-        "post-install-cmd": ["@publish-assets", "@build-docs"],
-        "post-update-cmd": ["@publish-assets", "@build-docs"]
+        "check": "@php bin/check.php",
+        "post-install-cmd": ["@publish", "@build-docs"],
+        "post-update-cmd": ["@publish", "@build-docs"]
     },
     "config": {
         "sort-packages": true

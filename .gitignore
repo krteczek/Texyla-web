@@ -1,4 +1,6 @@
 /vendor/
 /.env
 /.env.*
-/public/assets/texyla/
+/public/texyla/
+/public/dokumentace/
+/public/en/docs/

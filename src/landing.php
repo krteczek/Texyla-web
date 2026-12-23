@@ -7,6 +7,9 @@ declare(strict_types=1);
 use Texyla\Config;
 use Texy\Texy;
 
+// Seznam dokumentace na úvodní stránce se generuje z registru DOCS.
+require_once __DIR__ . '/docs.php';
+
 /** Texty úvodní stránky. Hodnoty smí obsahovat HTML. */
 function landing_texts(string $lang): array
 {
@@ -50,7 +53,7 @@ function landing_texts(string $lang): array
                 ],
                 [
                     'Themes',
-                    'Default, Classic with the original icons, and Modern. A theme changes the looks only, never the behaviour.',
+                    'Classic with the original icons (the default), Light and Modern. A theme changes the looks only, never the behaviour. The editor UI speaks English and Czech, and further languages load from language packs — Slovak ships as the first one.',
                 ],
             ],
             'demoHeading' => 'Try Texyla',
@@ -58,25 +61,18 @@ function landing_texts(string $lang): array
             'demoLabel' => 'Theme:',
             'demoAria' => 'Theme selection',
             'installHeading' => 'Installation',
-            'installIntro' => 'Install the library with Composer. Into the public docroot you then publish only the '
-                . 'static assets and your own HTTP endpoint — the library itself stays in <code>vendor/</code>.',
+            'installIntro' => 'Install the library with Composer, then publish the public files with one command. '
+                . 'The library itself stays in <code>vendor/</code>; only the assets and the preview endpoint '
+                . 'land in <code>public/texyla/</code>.',
             'step1' => '1. Prepare the textarea',
-            'step2' => '2. Create the endpoint',
-            'step3' => '3. Publish the assets',
-            'step3Text' => 'Copy <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> and '
-                . '<code>Texyla/texyla.png</code> from the package into the public path you pass as '
-                . '<code>$assetsBaseUrl</code>.',
+            'step2' => '2. Publish the assets and endpoint',
+            'step3' => '3. Load the script',
+            'step2Text' => 'The command copies the JavaScript, themes, icons and the generated '
+                . '<code>texyla-endpoint.php</code> into <code>public/texyla/</code>. You never write the '
+                . 'endpoint by hand, and re-running publish after an update keeps your edited files.',
             'hint' => 'The detailed guide, including configuration and the security ceiling, is in the '
                 . '<a href="/en/docs/">documentation</a>.',
             'docsHeading' => 'Documentation',
-            'docs' => [
-                ['label' => 'Public API', 'href' => '/en/docs/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
-                ['label' => 'Configuration', 'href' => '/en/docs/configuration.html', 'desc' => 'how to configure Texy through JSON'],
-                ['label' => 'Editor and toolbar', 'href' => '/en/docs/editor.html', 'desc' => 'buttons, dialogs, themes'],
-                ['label' => 'JSON contract', 'href' => '/en/docs/json-contract.html', 'desc' => 'JavaScript ↔ PHP communication'],
-                ['label' => 'Security', 'href' => '/en/docs/security.html', 'desc' => 'limits and the server ceiling'],
-                ['label' => 'Česká dokumentace', 'href' => '/dokumentace/', 'desc' => ''],
-            ],
         ];
     }
 
@@ -119,7 +115,7 @@ function landing_texts(string $lang): array
             ],
             [
                 'Témata',
-                'Default, Classic s původními ikonami a Modern. Téma mění jen vzhled, nikdy chování.',
+                'Classic s původními ikonami (výchozí), Light a Modern. Téma mění jen vzhled, nikdy chování. Rozhraní editoru mluví česky a anglicky, další jazyky se načítají z jazykových balíčků — první je slovenština.',
             ],
         ],
         'demoHeading' => 'Vyzkoušejte Texylu',
@@ -127,34 +123,28 @@ function landing_texts(string $lang): array
         'demoLabel' => 'Téma:',
         'demoAria' => 'Volba tématu',
         'installHeading' => 'Instalace',
-        'installIntro' => 'Knihovnu nainstalujete přes Composer. Do veřejného docrootu pak publikujete jen statické '
-            . 'assety a vlastní HTTP endpoint — samotná knihovna zůstává ve <code>vendor/</code>.',
+        'installIntro' => 'Knihovnu nainstalujete přes Composer a veřejné soubory pak publikujete jedním příkazem. '
+            . 'Samotná knihovna zůstává ve <code>vendor/</code>; do <code>public/texyla/</code> přijdou jen '
+            . 'assety a endpoint pro náhled.',
         'step1' => '1. Připravte textarea',
-        'step2' => '2. Vytvořte endpoint',
-        'step3' => '3. Publikujte assety',
-        'step3Text' => 'Zkopírujte z balíčku <code>Texyla/Js/texyla.js</code>, <code>Texyla/themes/</code> '
-            . 'a <code>Texyla/texyla.png</code> do veřejné cesty, kterou předáte jako <code>$assetsBaseUrl</code>.',
+        'step2' => '2. Publikujte assety a endpoint',
+        'step3' => '3. Načtěte script',
+        'step2Text' => 'Příkaz zkopíruje JavaScript, témata, ikony a vygenerovaný '
+            . '<code>texyla-endpoint.php</code> do <code>public/texyla/</code>. Endpoint nikdy nepíšete ručně '
+            . 'a opakované spuštění po aktualizaci vaše upravené soubory zachová.',
         'hint' => 'Podrobný návod včetně konfigurace a bezpečnostního stropu najdete '
             . 'v <a href="/dokumentace/">dokumentaci</a>.',
         'docsHeading' => 'Dokumentace',
-        'docs' => [
-            ['label' => 'Veřejné API', 'href' => '/dokumentace/api.html', 'desc' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
-            ['label' => 'Konfigurace', 'href' => '/dokumentace/configuration.html', 'desc' => 'jak nastavit Texy přes JSON'],
-            ['label' => 'Editor a toolbar', 'href' => '/dokumentace/editor.html', 'desc' => 'tlačítka, dialogy, témata'],
-            ['label' => 'JSON kontrakt', 'href' => '/dokumentace/json-contract.html', 'desc' => 'komunikace JS ↔ PHP'],
-            ['label' => 'Bezpečnost', 'href' => '/dokumentace/security.html', 'desc' => 'limity a serverový strop'],
-            ['label' => 'English documentation', 'href' => '/en/docs/', 'desc' => ''],
-        ],
     ];
 }
 
 /** Téma zvolené v query stringu. */
 function landing_theme(): string
 {
-    $themes = ['default', 'classic', 'modern'];
+    $themes = ['classic', 'light', 'modern'];
     $requested = $_GET['theme'] ?? null;
 
-    return is_string($requested) && in_array($requested, $themes, true) ? $requested : 'default';
+    return is_string($requested) && in_array($requested, $themes, true) ? $requested : 'classic';
 }
 
 /** Atributy pro textarea a konfigurace editoru. */
@@ -193,6 +183,7 @@ function landing_editor_attributes(string $lang, string $theme): string
             'block/div',
             'blocks',
             'fenced-code',
+            'emoticon',
         ],
         'config' => [
             'locale' => $lang,
@@ -202,15 +193,20 @@ function landing_editor_attributes(string $lang, string $theme): string
         ],
     ]);
 
-    $themeFile = dirname(__DIR__) . '/public/assets/texyla/themes/' . $theme . '/theme.css';
+    $themeFile = dirname(__DIR__) . '/public/texyla/themes/' . $theme . '/theme.css';
     $assetsVersion = is_file($themeFile) ? (string) filemtime($themeFile) : '';
 
     $attributes = Texyla\editor()->getAttributes(
         $texy,
-        '/endpoint.php',
+        '/texyla/texyla-endpoint.php',
         $theme,
-        '/assets/texyla',
+        '/texyla',
         $assetsVersion,
+        language: $lang,
+        languageSwitch: true,
+        // Cvičný limit počítadla bajtů jako v demu Texyly; demo text
+        // má kolem 550 B, takže překročení jde snadno vyzkoušet.
+        maxBytes: 1500,
     );
 
     $result = '';
@@ -248,16 +244,11 @@ function render_landing(string $lang): string
         $features .= '<article class="feature"><h3>' . $title . '</h3><p>' . $body . '</p></article>';
     }
 
-    $docs = '';
-
-    foreach ($t['docs'] as $item) {
-        $docs .= '<li><a href="' . e($item['href']) . '">' . e($item['label']) . '</a>'
-            . ($item['desc'] === '' ? '' : ' — ' . $item['desc']) . '</li>';
-    }
+    $docs = docs_landing_items($lang);
 
     $themeLinks = '';
 
-    foreach (['default' => 'Default', 'classic' => 'Classic', 'modern' => 'Modern'] as $name => $label) {
+    foreach (['classic' => 'Classic', 'light' => 'Light', 'modern' => 'Modern'] as $name => $label) {
         $isActive = $name === $theme;
 
         $themeLinks .= '<a href="?theme=' . rawurlencode($name) . '#' . $anchors['demo'] . '"'
@@ -267,17 +258,17 @@ function render_landing(string $lang): string
 
     $codeSample = <<<'PHP'
         &lt;?php
-        define('TEXYLA_ENTRY', true);
         require __DIR__ . '/vendor/autoload.php';
 
         $texy = new Texy\Texy();
         $texy->allowedSyntax['phrase/strong'] = true;
+        $texy->allowedSyntax['phrase/em'] = true;
 
         $attributes = Texyla\editor()->getAttributes(
             $texy,
-            'endpoint.php',   // __ENDPOINT__
-            'default',        // __THEME__
-            'assets/texyla',  // __ASSETS__
+            '/texyla/texyla-endpoint.php',  // __ENDPOINT__
+            'classic',                      // __THEME__
+            '/texyla',                      // __ASSETS__
         );
         ?&gt;
 
@@ -292,40 +283,18 @@ function render_landing(string $lang): string
         '__ASSETS__' => $lang === 'en' ? 'public URL path to assets' : 'veřejná URL cesta k assetům',
     ]);
 
-    $home = $lang === 'en' ? SITE_URL . '/en/' : SITE_URL . '/';
-    $otherHome = $lang === 'en' ? SITE_URL . '/' : SITE_URL . '/en/';
+    $home = SITE_URL . site_home($lang);
     $otherLang = $lang === 'en' ? 'cs' : 'en';
-    $siteUrl = SITE_URL;
+    $otherHome = SITE_URL . site_home($otherLang);
 
     // Do heredocu nelze vložit volání funkce, proto se escapované hodnoty připraví předem.
-    $descriptionEsc = e($t['description']);
-    $ogTitleEsc = e($t['ogTitle']);
-    $ogDescriptionEsc = e($t['ogDescription']);
     $demoAriaEsc = e($t['demoAria']);
     $demoTextEsc = e($demoText);
 
-    $head = <<<HTML
-    <!DOCTYPE html>
-    <html lang="{$lang}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{$t['title']}</title>
-        <meta name="description" content="{$descriptionEsc}">
-        <meta property="og:title" content="{$ogTitleEsc}">
-        <meta property="og:description" content="{$ogDescriptionEsc}">
-        <meta property="og:type" content="website">
-        <meta property="og:url" content="{$home}">
-        <meta property="og:locale" content="{$t['ogLocale']}">
-        <link rel="canonical" href="{$home}">
-        <link rel="alternate" hreflang="{$lang}" href="{$home}">
-        <link rel="alternate" hreflang="{$otherLang}" href="{$otherHome}">
-        <link rel="alternate" hreflang="x-default" href="{$siteUrl}/">
-        <link rel="icon" type="image/png" href="/assets/favicon.png">
-        <link rel="stylesheet" href="/assets/site.css">
-    </head>
-    <body>
-    HTML;
+    $headExtra = '<link rel="canonical" href="' . $home . '">' . "\n    "
+        . '<link rel="alternate" hreflang="' . $lang . '" href="' . $home . '">' . "\n    "
+        . '<link rel="alternate" hreflang="' . $otherLang . '" href="' . $otherHome . '">' . "\n    "
+        . '<link rel="alternate" hreflang="x-default" href="' . SITE_URL . '/">';
 
     $main = <<<HTML
     <main>
@@ -389,13 +358,11 @@ function render_landing(string $lang): string
                 <pre class="code"><code>{$codeSample}</code></pre>
 
                 <h3>{$t['step2']}</h3>
-                <pre class="code"><code>&lt;?php
-    define('TEXYLA_ENTRY', true);
-    require __DIR__ . '/vendor/autoload.php';
-    (new Texyla\Endpoint())-&gt;handle();</code></pre>
+                <pre class="code"><code>vendor/bin/texyla publish</code></pre>
+                <p>{$t['step2Text']}</p>
 
                 <h3>{$t['step3']}</h3>
-                <p>{$t['step3Text']}</p>
+                <pre class="code"><code>&lt;script src="/texyla/texyla.js"&gt;&lt;/script&gt;</code></pre>
 
                 <p class="hint">{$t['hint']}</p>
             </div>
@@ -410,9 +377,20 @@ function render_landing(string $lang): string
     </main>
     HTML;
 
-    return $head
-        . "\n" . site_header('home', $lang) . "\n"
-        . $main . "\n"
-        . site_footer($lang) . "\n"
-        . '    <script src="/assets/texyla/texyla.js"></script>' . "\n</body>\n</html>\n";
+    return site_page(
+        $t['title'],
+        $t['description'],
+        $main,
+        'home',
+        $lang,
+        headExtra: $headExtra,
+        og: [
+            'title' => $t['ogTitle'],
+            'description' => $t['ogDescription'],
+            'url' => $home,
+            'locale' => $t['ogLocale'],
+        ],
+        bodyEnd: '    <script src="' . asset_url('/texyla/texyla.js') . '"></script>',
+        fullTitle: true,
+    );
 }

@@ -25,6 +25,8 @@ echo "Ahoj z Texy";
 
 Obrázek:
 
-[* assets/texyla/texyla.png .(Logo Texyly) *]
+[* /texyla/texyla.png .(Logo Texyly) *]
+
+Emotikony se nahrazují na serveru: :-)
 
 Všechno jde naklikat v liště — odkazy, tabulky, obrázky i bloky kódu.

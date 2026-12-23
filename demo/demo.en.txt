@@ -25,6 +25,8 @@ echo "Hello from Texy";
 
 Image:
 
-[* /assets/texyla/texyla.png .(Texyla logo) *]
+[* /texyla/texyla.png .(Texyla logo) *]
+
+Emoticons are replaced on the server: :-)
 
 Everything can be clicked together in the toolbar — links, tables, images and code blocks.

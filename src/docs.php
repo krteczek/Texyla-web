@@ -4,26 +4,43 @@ declare(strict_types=1);
 
 /** Generování dokumentace z Markdownu v nainstalovaném balíčku. */
 
+/**
+ * Jediný registr stránek dokumentace: slug => titulky a popisky cs/en.
+ *
+ * Volitelný klíč 'landing' s krátkým popiskem (smí obsahovat HTML) znamená,
+ * že stránka je i v seznamu dokumentace na úvodní stránce. Pořadí v registru
+ * je pořadí v navigaci, přehledu i na úvodní stránce. Nová stránka v balíčku,
+ * která tu chybí, shodí build_docs() – viz pojistka tamtéž.
+ */
 const DOCS = [
     'api' => [
         'cs' => ['Veřejné API', 'Editor, Config a Endpoint – veřejné PHP API knihovny.'],
         'en' => ['Public API', 'Editor, Config and Endpoint – the public PHP API.'],
+        'landing' => ['cs' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>', 'en' => '<code>Editor</code>, <code>Config</code>, <code>Endpoint</code>'],
     ],
     'configuration' => [
         'cs' => ['Konfigurace', 'Jak nastavit Texy přes JSON a co server dovolí.'],
         'en' => ['Configuration', 'How to configure Texy through JSON and what the server allows.'],
+        'landing' => ['cs' => 'jak nastavit Texy přes JSON', 'en' => 'how to configure Texy through JSON'],
     ],
     'editor' => [
         'cs' => ['Editor a toolbar', 'JavaScript, tlačítka, dialogy, témata a náhled.'],
         'en' => ['Editor and toolbar', 'JavaScript, buttons, dialogs, themes and preview.'],
+        'landing' => ['cs' => 'tlačítka, dialogy, témata', 'en' => 'buttons, dialogs, themes'],
     ],
     'endpoint' => [
-        'cs' => ['Endpoint', 'HTTP endpoint pro náhled a bezpečnostní konstanta TEXYLA_ENTRY.'],
-        'en' => ['Endpoint', 'The HTTP preview endpoint and the TEXYLA_ENTRY constant.'],
+        'cs' => ['Endpoint', 'HTTP endpoint pro náhled a jeho limity.'],
+        'en' => ['Endpoint', 'The HTTP preview endpoint and its limits.'],
+    ],
+    'publish' => [
+        'cs' => ['Publikace', 'vendor/bin/texyla publish: JS, CSS, ikony a endpoint do public/texyla/.'],
+        'en' => ['Publishing', 'vendor/bin/texyla publish: JS, CSS, icons and the endpoint into public/texyla/.'],
+        'landing' => ['cs' => '<code>vendor/bin/texyla publish</code>', 'en' => '<code>vendor/bin/texyla publish</code>'],
     ],
     'json-contract' => [
         'cs' => ['JSON kontrakt', 'Komunikace mezi JavaScriptovou a PHP částí.'],
         'en' => ['JSON contract', 'Communication between the JavaScript and PHP parts.'],
+        'landing' => ['cs' => 'komunikace JS ↔ PHP', 'en' => 'JavaScript ↔ PHP communication'],
     ],
     'lifecycle' => [
         'cs' => ['Životní cyklus', 'Inicializace, ukončení a izolace instancí.'],
@@ -32,6 +49,16 @@ const DOCS = [
     'security' => [
         'cs' => ['Bezpečnost', 'Limity, serverový strop a bezpečný režim.'],
         'en' => ['Security', 'Limits, the server ceiling and safe mode.'],
+        'landing' => ['cs' => 'limity a serverový strop', 'en' => 'limits and the server ceiling'],
+    ],
+    'migration-2.0' => [
+        'cs' => ['Migrace z 1.x na 2.0', 'Co se rozbije, jak upgradovat a co je nového ve verzi 2.0.'],
+        'en' => ['Migrating from 1.x to 2.0', 'What breaks, how to upgrade, and what is new in 2.0.'],
+        'landing' => ['cs' => 'co se rozbije a jak upgradovat', 'en' => 'what breaks and how to upgrade'],
+    ],
+    'php-compatibility' => [
+        'cs' => ['Kompatibilita PHP', 'Podporované a ověřené verze PHP (8.4, 8.5 a 8.6).'],
+        'en' => ['PHP compatibility', 'Supported and verified PHP versions (8.4, 8.5 and 8.6).'],
     ],
 ];
 
@@ -41,10 +68,16 @@ function docs_dir(string $root): string
     return $root . '/vendor/texyla/texyla/Texyla/doc';
 }
 
+/** URL adresář dokumentace pro daný jazyk. */
+function docs_base(string $lang): string
+{
+    return $lang === 'cs' ? '/dokumentace/' : '/en/docs/';
+}
+
 /** Postranní navigace dokumentace. */
 function docs_nav(string $lang, string $current): string
 {
-    $base = $lang === 'cs' ? '/dokumentace/' : '/en/docs/';
+    $base = docs_base($lang);
     $homeLabel = $lang === 'cs' ? 'Přehled' : 'Overview';
     $items = '';
 
@@ -61,6 +94,32 @@ function docs_nav(string $lang, string $current): string
         . '<a' . $homeActive . ' href="' . $base . '">' . e($homeLabel) . '</a>'
         . '<ul>' . $items . '</ul>'
         . '</nav>';
+}
+
+/**
+ * Položky seznamu dokumentace na úvodní stránce, z registru DOCS.
+ *
+ * Jen stránky s klíčem 'landing', v pořadí registru, a nakonec odkaz
+ * na dokumentaci druhého jazyka.
+ */
+function docs_landing_items(string $lang): string
+{
+    $base = docs_base($lang);
+    $items = '';
+
+    foreach (DOCS as $slug => $names) {
+        if (!isset($names['landing'])) {
+            continue;
+        }
+
+        $items .= '<li><a href="' . $base . $slug . '.html">' . e($names[$lang][0]) . '</a>'
+            . ' — ' . $names['landing'][$lang] . '</li>';
+    }
+
+    $otherBase = docs_base($lang === 'cs' ? 'en' : 'cs');
+    $otherLabel = $lang === 'cs' ? 'English documentation' : 'Česká dokumentace';
+
+    return $items . '<li><a href="' . $otherBase . '">' . e($otherLabel) . '</a></li>';
 }
 
 /** Vykreslí Markdown přes Texy s rozšířením texy/markdown. */
@@ -127,7 +186,7 @@ function docs_page(string $root, string $lang, string $slug): string
 
 function docs_index(string $lang): string
 {
-    $base = $lang === 'cs' ? '/dokumentace/' : '/en/docs/';
+    $base = docs_base($lang);
     $heading = $lang === 'cs' ? 'Dokumentace' : 'Documentation';
     $intro = $lang === 'cs'
         ? 'Kompletní dokumentace knihovny. Stejný text najdete i v repozitáři.'
@@ -154,15 +213,64 @@ function docs_index(string $lang): string
     return site_page($heading, $intro, $content, 'docs', $lang, $otherUrl, $headExtra);
 }
 
+/**
+ * Pojistka registru DOCS proti dokumentaci v nainstalovaném balíčku.
+ *
+ * Stránka, kterou balíček má a registr nezná, by se tiše negenerovala
+ * a odkazy na ni by mířily na 404; stránka v registru bez Markdownu
+ * by generování shodila až uprostřed. Obojí proto hlásíme předem a najednou.
+ * README.md stránka není, nepočítá se.
+ */
+function docs_check_registry(string $root): void
+{
+    $unknown = [];
+    $missing = [];
+
+    foreach (['cs', 'en'] as $lang) {
+        $dir = docs_dir($root) . '/' . $lang;
+        $files = glob($dir . '/*.md') ?: [];
+
+        foreach ($files as $file) {
+            $slug = basename($file, '.md');
+
+            if ($slug !== 'README' && !isset(DOCS[$slug])) {
+                $unknown[] = $lang . '/' . $slug . '.md';
+            }
+        }
+
+        foreach (array_keys(DOCS) as $slug) {
+            if (!is_file($dir . '/' . $slug . '.md')) {
+                $missing[] = $lang . '/' . $slug . '.md';
+            }
+        }
+    }
+
+    if ($unknown !== []) {
+        throw new RuntimeException(
+            'Dokumentace balíčku má stránky, které registr DOCS v src/docs.php nezná: '
+            . implode(', ', $unknown) . '. Přidejte je do registru, jinak by se negenerovaly.'
+        );
+    }
+
+    if ($missing !== []) {
+        throw new RuntimeException(
+            'Registr DOCS v src/docs.php má stránky, které v dokumentaci balíčku chybí: '
+            . implode(', ', $missing) . '.'
+        );
+    }
+}
+
 /** Vygeneruje dokumentaci pro oba jazyky. */
 function build_docs(string $root): int
 {
+    docs_check_registry($root);
+
     $count = 0;
 
     foreach (['cs' => 'public/dokumentace', 'en' => 'public/en/docs'] as $lang => $directory) {
         $target = $root . '/' . $directory;
 
-        if (!is_dir($target) && !mkdir($target, 0777, true) && !is_dir($target)) {
+        if (!is_dir($target) && !mkdir($target, 0755, true) && !is_dir($target)) {
             throw new RuntimeException('Nejde vytvořit adresář: ' . $target);
         }
 
