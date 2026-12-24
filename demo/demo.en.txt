@@ -19,9 +19,9 @@
 
 Code block:
 
-/---php
+/--code php
 echo "Hello from Texy";
-\---
+\--
 
 Image:
 

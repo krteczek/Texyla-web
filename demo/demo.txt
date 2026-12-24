@@ -19,9 +19,9 @@
 
 Blok kódu:
 
-/---php
+/--code php
 echo "Ahoj z Texy";
-\---
+\--
 
 Obrázek:
 
