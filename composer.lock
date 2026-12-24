@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "668f029daac740eb3b6883315bf07331",
+    "content-hash": "8f1f19f3c47e7c91fdad03a143801951",
     "packages": [
         {
             "name": "texy/markdown",
@@ -157,16 +157,16 @@
         },
         {
             "name": "texyla/texyla",
-            "version": "v1.0.1",
+            "version": "v2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/krteczek/Texyla.git",
-                "reference": "b5e6f7aa159deea31439cd7575b611b39e05a040"
+                "reference": "1c7cdfa9baaa3c0d6375d173cc27b4fb47eaab04"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/krteczek/Texyla/zipball/b5e6f7aa159deea31439cd7575b611b39e05a040",
-                "reference": "b5e6f7aa159deea31439cd7575b611b39e05a040",
+                "url": "https://api.github.com/repos/krteczek/Texyla/zipball/1c7cdfa9baaa3c0d6375d173cc27b4fb47eaab04",
+                "reference": "1c7cdfa9baaa3c0d6375d173cc27b4fb47eaab04",
                 "shasum": ""
             },
             "require": {
@@ -174,10 +174,14 @@
                 "texy/texy": "^4.0"
             },
             "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.0",
                 "phpstan/phpstan": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^11.0"
             },
+            "bin": [
+                "bin/texyla"
+            ],
             "type": "library",
             "autoload": {
                 "files": [
@@ -194,9 +198,10 @@
             "description": "Universal Texy! editor and preview library.",
             "support": {
                 "issues": "https://github.com/krteczek/Texyla/issues",
-                "source": "https://github.com/krteczek/Texyla/tree/v1.0.1"
+                "source": "https://github.com/krteczek/Texyla/tree/v2.0.0"
             },
-            "time": "2026-12-06T18:31:38+00:00"
+            "time": "2026-12-24T00:12:40+00:00",
+            "published-time": "2026-12-24T00:32:33+00:00"
         }
     ],
     "packages-dev": [],
@@ -209,5 +214,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

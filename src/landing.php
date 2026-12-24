@@ -73,6 +73,9 @@ function landing_texts(string $lang): array
             'hint' => 'The detailed guide, including configuration and the security ceiling, is in the '
                 . '<a href="/en/docs/">documentation</a>.',
             'docsHeading' => 'Documentation',
+            'docsNote' => 'You will no longer find information for version 1.x here. Texyla 2.0 is not '
+                . 'backwards compatible, so the old guides have been removed; the '
+                . '<a href="/en/docs/migration-2.0.html">migration guide</a> describes how to upgrade.',
         ];
     }
 
@@ -135,6 +138,9 @@ function landing_texts(string $lang): array
         'hint' => 'Podrobný návod včetně konfigurace a bezpečnostního stropu najdete '
             . 'v <a href="/dokumentace/">dokumentaci</a>.',
         'docsHeading' => 'Dokumentace',
+        'docsNote' => 'Informace k verzi 1.x tu už nenajdete. Texyla 2.0 není zpětně kompatibilní, '
+            . 'proto jsme staré návody odstranili; přechod popisuje '
+            . '<a href="/dokumentace/migration-2.0.html">migrační příručka</a>.',
     ];
 }
 
@@ -372,6 +378,7 @@ function render_landing(string $lang): string
             <div class="container narrow">
                 <h2>{$t['docsHeading']}</h2>
                 <ul class="doc-list">{$docs}</ul>
+                <p class="hint">{$t['docsNote']}</p>
             </div>
         </section>
     </main>
