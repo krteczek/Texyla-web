@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /texyla/texyla-endpoint.php
+
+Sitemap: https://texyla.krteczek.cz/sitemap.xml

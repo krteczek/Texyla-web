@@ -260,7 +260,41 @@ function docs_check_registry(string $root): void
     }
 }
 
-/** Vygeneruje dokumentaci pro oba jazyky. */
+/**
+ * Sitemap z registru DOCS a úvodních stránek, s hreflang alternativami.
+ *
+ * Generuje se spolu s dokumentací, takže nová stránka v registru se
+ * v sitemap objeví sama. Bez lastmod: datum buildu není datum změny obsahu.
+ */
+function build_sitemap(string $root): void
+{
+    $pairs = [['/', '/en/'], ['/dokumentace/', '/en/docs/']];
+
+    foreach (array_keys(DOCS) as $slug) {
+        $pairs[] = ['/dokumentace/' . $slug . '.html', '/en/docs/' . $slug . '.html'];
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+        . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+        . ' xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+
+    foreach ($pairs as [$cs, $en]) {
+        foreach ([$cs, $en] as $url) {
+            $xml .= '  <url>' . "\n"
+                . '    <loc>' . SITE_URL . $url . '</loc>' . "\n"
+                . '    <xhtml:link rel="alternate" hreflang="cs" href="' . SITE_URL . $cs . '"/>' . "\n"
+                . '    <xhtml:link rel="alternate" hreflang="en" href="' . SITE_URL . $en . '"/>' . "\n"
+                . '    <xhtml:link rel="alternate" hreflang="x-default" href="' . SITE_URL . $cs . '"/>' . "\n"
+                . '  </url>' . "\n";
+        }
+    }
+
+    $xml .= '</urlset>' . "\n";
+
+    file_put_contents($root . '/public/sitemap.xml', $xml);
+}
+
+/** Vygeneruje dokumentaci pro oba jazyky a sitemap. */
 function build_docs(string $root): int
 {
     docs_check_registry($root);
@@ -282,6 +316,8 @@ function build_docs(string $root): int
             $count++;
         }
     }
+
+    build_sitemap($root);
 
     return $count;
 }
